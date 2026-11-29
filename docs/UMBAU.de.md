@@ -70,8 +70,10 @@ der C64 und der Pico gleichzeitig an der Matrix und an der Versorgung.
    Platinendatei sitzen beide auf der **Unterseite** der Platine.
 2. **IC3 (TL7705) bleibt drin.** Er bekommt seine 5,0 V vom XL63070.
 3. **JP3 offen lassen**, die Power-LED wird nicht benutzt.
-4. C4 (1000 µF) kann bleiben. Schaltet sich am Akku beim Einschalten alles gleich wieder ab, C4
-   entfernen (er wird nur für den LED-Streifen gebraucht).
+4. *Empfohlen:* **C4 (1000 µF) entfernen**, solange kein LED-Streifen angeschlossen ist. Er hält die
+   5 V nach dem Ausschalten noch kurz aufrecht, wenn der Pico schon aus ist (siehe Abschnitt 7,
+   „5-V-Toleranz“). Mit LED-Streifen einen kleineren Elko nehmen (z. B. 100 µF) – oder C4 behalten
+   und beim Ausschalten über einen zweiten Schalterpol entladen (ebenfalls Abschnitt 7).
 5. *Optional für Akku:* R1 (100 Ω, Shift-Lock-LED) durch 1 kΩ ersetzen. Sonst zieht die LED bei
    eingerastetem Shift Lock rund 30 mA.
 6. J6 (TX/RX/A3) und J2 (Kernal) werden nicht gebraucht.
@@ -203,7 +205,9 @@ Ohne diesen Draht bleibt der Streifen dunkel.
   Leitungen auf J1 liegen dort.
 - GP26 (LED-Streifen) ist nicht 5-V-tolerant, ist aber ein reiner Ausgang.
 - Die Spalten werden nur auf Low gezogen, nie aktiv auf High.
-- Pico und XL63070 hängen beide an VSYS und gehen deshalb zusammen an und aus.
+- Die 5-V-Toleranz gilt laut Datenblatt nur, solange der Pico seine 3,3 V hat. Im Betrieb ist das
+  immer so. Für die kurzen Momente beim Ein- und Ausschalten empfiehlt sich, das XL63070 über dessen
+  EN-Eingang vom Pico einschalten zu lassen (Abschnitt 7, „5-V-Toleranz und Einschaltreihenfolge“).
 - Der WS2812B erwartet bei 5 V laut Datenblatt mindestens 3,5 V am Dateneingang, der Pico liefert
   3,3 V. Bei den meisten Streifen reicht das, getestet mit Martins Streifen. Flackert ein Streifen,
   die erste LED über eine Diode (1N4148) versorgen oder einen 74AHCT125 als Pegelwandler einsetzen.
@@ -219,6 +223,7 @@ Pico 2 W und dem Lademodul, die Drähte gehen in die Buchsen M1 und M2:
 LiPo ── TP4056 + DW01 ── J3 (Jumper) ── D1 1N5817 ──┐
 Kabel vom Pico64 (J2 Pin 3) ────────── D2 1N5817 ──┼── VSYS (Pico-Pin 39) ── XL63070 IN   OUT 5,0 V ──> Svens Platine (M2 Pin 21)
 USB am Pico ──────────────── Diode auf dem Pico ──┘
+                                                         XL63070 EN ── 3V3 (Pico-Pin 36)
 ```
 
 Das ist die Versorgung der CBM2-Platine, unverändert. Neu ist nur das XL63070 an VSYS. Statt des
@@ -235,6 +240,53 @@ Jumpers J3 lässt sich auch ein Schiebeschalter im Gehäuse anschließen, wie be
 5-V-Einstellung (Lötbrücke / Jumper des Moduls) kontrollieren und auch bei etwa 3 V am Eingang
 nachmessen. Erst bei sicheren 5,0 V an Svens Platine anschließen. Zu hohe Spannung zerstört die
 74HC-Bausteine und kann über die Pull-ups auch den Pico beschädigen.
+
+### 5-V-Toleranz und Einschaltreihenfolge: EN des XL63070 an 3V3 (empfohlen)
+
+> **Kurz:** Im Betrieb ist alles im grünen Bereich. Es geht nur um die Millisekunden beim Ein- und
+> Ausschalten, und auch dann fließt höchstens etwa 0,5 mA. Wer schon ohne diese Änderung gebaut hat,
+> muss nichts nachrüsten – beim nächsten Öffnen des Gehäuses lohnt es sich aber.
+
+Laut RP2350-Datenblatt (Tabelle „Absolute maximum ratings“, Spannung an FT-Pins) vertragen GPIO 0–25
+bis 5,5 V – **aber nur, solange IOVDD (die 3,3 V des Pico) anliegt**. Ohne 3,3 V sind auch dort nur
+3,63 V erlaubt. Danke an Sven Petersen für den Hinweis.
+
+Damit die 5 V für Svens Platine (und damit an den Pull-ups) nur da sind, wenn der Pico seine 3,3 V
+hat, schaltet der Pico das XL63070 über dessen EN-Eingang ein:
+
+1. Auf vielen XL63070-Modulen ist **EN über einen 10-kΩ-Widerstand fest mit VIN verbunden**. Diesen
+   Widerstand **auslöten** (oder die Leiterbahn zwischen EN und Widerstand auftrennen). Sonst speist
+   VIN über den Widerstand die 3,3-V-Leitung des Pico, und EN bleibt beim Ausschalten „high“.
+2. Einen Draht von **EN** an **3V3(OUT) des Pico, Pin 36** (nicht Pin 37 3V3_EN).
+3. Sonst nichts brücken – ist der Pico aus, zieht seine 3,3-V-Leitung EN auf 0 V.
+4. Prüfen: Ohne den Draht darf das Modul jetzt **keine** 5 V mehr liefern. Mit Draht kommen die 5 V,
+   sobald der Pico läuft, und gehen mit ihm aus.
+
+Bei Martins Tastatur getestet: ohne Draht keine 5 V, mit Draht an Pin 36 kommen und gehen die 5 V
+mit dem Pico.
+
+**C4 beim Ausschalten entladen (statt ihn zu entfernen):** Wer einen zweipoligen Umschalter als
+Ein/Aus-Schalter hat (ein Pol für den Akku), kann mit dem zweiten Pol die 5-V-Leitung beim Ausschalten
+entladen. C4 bleibt dabei auf Svens Platine:
+
+```
+5-V-Leitung (XL63070 OUT bzw. M2 Pin 21) ── Pol 2 (Mitte)
+                                               Aus ── 220 Ω ── GND
+                                               Ein ── frei
+```
+
+Nach dem Ausschalten ist die 5-V-Leitung nach etwa einer Sekunde leer, das Display leuchtet nicht
+mehr nach. 220 Ω statt 100 Ω, weil bei Schalter „Aus“ mit USB am Pico der Widerstand an 5 V hängt
+(dann etwa 23 mA / 0,11 W). **Wichtig:** an die 5-V-Leitung, nicht an den Akku-Zweig vor der Diode D1 –
+dort entlädt er C4 nicht. So bei Martins Tastatur umgesetzt (mit C4 1000 µF).
+
+Mit EN an 3V3 und dem Entfernen oder Entladen von C4 liegt dann nie 5 V an den Pins, während der Pico
+aus ist. Ohne diese Änderung ist der Strom über die Pull-ups (47 kΩ / 10 kΩ, höchstens etwa 0,5 mA) zwar
+klein, die kurzen Momente beim Ein- und Ausschalten liegen aber außerhalb des Datenblatts.
+
+GPIO 26–29 (ADC-Pins) sind nicht 5-V-tolerant. Dort hängen bei diesem Umbau nur reine Ausgänge
+(LED-Streifen, Kabel-Daten), keine Leitungen mit Pull-up. Alle Ausgänge zu Svens Platine arbeiten
+wie Open Collector: Low oder hochohmig, nie aktiv High.
 
 ## 8. Kabel zum Pico64
 

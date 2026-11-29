@@ -71,8 +71,10 @@ and the Pico would both drive the matrix and the supply.
    the board file both sit on the **bottom side** of the PCB.
 2. **IC3 (TL7705) stays.** It gets its 5.0 V from the XL63070.
 3. **Leave JP3 open** – the power LED is not used.
-4. C4 (1000 µF) may stay. If everything switches off again right at power-on from the battery,
-   remove C4 (it is only needed for the LED strip).
+4. *Recommended:* **remove C4 (1000 µF)** as long as no LED strip is connected. It keeps the 5 V up
+   for a moment after switching off while the Pico is already off (see section 7, "5 V tolerance").
+   With an LED strip use a smaller capacitor (e.g. 100 µF) – or keep C4 and discharge it through a
+   second switch pole when switching off (also section 7).
 5. *Optional for battery use:* replace R1 (100 Ω, Shift Lock LED) with 1 kΩ – otherwise the LED
    draws about 30 mA while Shift Lock is engaged.
 6. J6 (TX/RX/A3) and J2 (Kernal) are not used.
@@ -203,7 +205,9 @@ stays dark.
   I²C) go to its 5.0 V. **GP0–GP22 of the RP2350 are 5 V tolerant**, and all lines on J1 are there.
 - GP26 (LED strip) is not 5 V tolerant but is a pure output.
 - The columns are only pulled low, never driven high.
-- The Pico and the XL63070 both hang on VSYS, so they switch on and off together.
+- By the data sheet the 5 V tolerance only applies while the Pico has its 3.3 V – which is always the
+  case in operation. For the short moments at power-up and power-down it is recommended to let the
+  Pico switch the XL63070 on through its EN input (section 7, "5 V tolerance and power-up order").
 - At 5 V the WS2812B wants at least 3.5 V on its data input by the data sheet; the Pico gives 3.3 V.
   That is enough for most strips (tested with Martin's). If a strip flickers, feed the first LED
   through a diode (1N4148) or add a 74AHCT125 as level shifter.
@@ -219,6 +223,7 @@ the Pico 2 W and the charger, the wires go into the sockets M1 and M2:
 LiPo ── TP4056 + DW01 ── J3 (jumper) ── D1 1N5817 ──┐
 Cable from the Pico64 (J2 pin 3) ───── D2 1N5817 ──┼── VSYS (Pico pin 39) ── XL63070 IN   OUT 5.0 V ──> Sven's PCB (M2 pin 21)
 USB on the Pico ────────────── diode on the Pico ──┘
+                                                         XL63070 EN ── 3V3 (Pico pin 36)
 ```
 
 This is the supply of the CBM2 PCB, unchanged. New is only the XL63070 on VSYS. Instead of the
@@ -235,6 +240,54 @@ jumper J3 a slide switch in the case can be connected, as in Martin's keyboard:
 battery, check the 5 V setting (solder bridge / jumper of the module), and measure again at about
 3 V input. Only connect it to Sven's PCB at a safe 5.0 V – too much voltage destroys the 74HC chips
 and can also damage the Pico through the pull-ups.
+
+### 5 V tolerance and power-up order: XL63070 EN to 3V3 (recommended)
+
+> **In short:** in operation everything is fine. This is only about the milliseconds at power-up
+> and power-down, and even then at most about 0.5 mA flow. If you have already built it without this
+> change, there is no need to retrofit – but it is worth doing the next time the case is open.
+
+According to the RP2350 data sheet (table "Absolute maximum ratings", voltage at FT pins), GPIO 0–25
+tolerate up to 5.5 V – **but only while IOVDD (the Pico's 3.3 V) is present**. Without 3.3 V only
+3.63 V are allowed there as well. Thanks to Sven Petersen for pointing this out.
+
+So that the 5 V for Sven's PCB (and thus at the pull-ups) are only there while the Pico has its
+3.3 V, the Pico switches the XL63070 on through its EN input:
+
+1. On many XL63070 modules **EN is tied to VIN through a 10 kΩ resistor**. **Remove** this resistor
+   (or cut the trace between EN and the resistor). Otherwise VIN feeds the Pico's 3.3 V rail through
+   the resistor and EN stays high while switching off.
+2. Run a wire from **EN** to **3V3(OUT) of the Pico, pin 36** (not pin 37 3V3_EN).
+3. Nothing else to bridge – with the Pico off, its 3.3 V rail pulls EN to 0 V.
+4. Check: without the wire the module must **not** deliver 5 V any more. With the wire the 5 V come
+   as soon as the Pico runs and go off with it.
+
+Tested in Martin's keyboard: without the wire no 5 V, with the wire to pin 36 the 5 V come and go
+with the Pico.
+
+**Discharging C4 when switching off (instead of removing it):** with a double-pole changeover switch
+as on/off switch (one pole for the battery), the second pole can discharge the 5 V rail when
+switching off. C4 stays on Sven's PCB:
+
+```
+5 V rail (XL63070 OUT or M2 pin 21) ── pole 2 (middle)
+                                          off ── 220 Ω ── GND
+                                          on  ── free
+```
+
+After switching off the 5 V rail is empty after about a second, the display no longer glows on.
+220 Ω rather than 100 Ω because with the switch "off" and USB on the Pico the resistor sits on 5 V
+(about 23 mA / 0.11 W then). **Important:** connect it to the 5 V rail, not to the battery branch in
+front of diode D1 – there it does not discharge C4. Built this way in Martin's keyboard (with C4
+1000 µF).
+
+With EN on 3V3 and C4 removed or discharged, there are never 5 V at the pins while the Pico is off.
+Without this change the current through the pull-ups (47 kΩ / 10 kΩ, at most about 0.5 mA) is small,
+but the short moments at power-up and power-down are outside the data sheet.
+
+GPIO 26–29 (ADC pins) are not 5 V tolerant. In this conversion only pure outputs are there (LED
+strip, cable data), no lines with pull-ups. All outputs to Sven's PCB work open-collector style: low
+or high impedance, never driven high.
 
 ## 8. Cable to the Pico64
 

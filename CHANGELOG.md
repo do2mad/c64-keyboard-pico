@@ -2,6 +2,16 @@
 
 C64 Keyboard Pico. Neueste Version zuerst.
 
+## Doku 2026-11-30 (Firmware unverändert v0.2.7 / firmware unchanged)
+
+### Deutsch
+
+- Umbauanleitung: Abschnitt „5-V-Toleranz und Einschaltreihenfolge“ (Empfehlung, kein Muss). EN des XL63070 an 3V3 des Pico (Pin 36), 10-kΩ-Widerstand EN–VIN auf dem Modul entfernen, C4 ohne LED-Streifen entfernen oder beim Ausschalten über einen zweiten Schalterpol entladen (220 Ω an GND). Bei Martins Tastatur umgesetzt und getestet. Hinweis von Sven Petersen (RP2350: FT-Pins nur mit IOVDD 5-V-tolerant).
+
+### English
+
+- Conversion guide: section "5 V tolerance and power-up order" (recommendation, not a must). XL63070 EN to the Pico's 3V3 (pin 36), remove the 10 kΩ resistor EN–VIN on the module, remove C4 without an LED strip or discharge it through a second switch pole when switching off (220 Ω to GND). Built and tested in Martin's keyboard. Pointed out by Sven Petersen (RP2350: FT pins are 5 V tolerant only with IOVDD present).
+
 ## v0.2.7 – 2026-11-28
 
 Erste Veröffentlichung auf GitHub / first public release.
