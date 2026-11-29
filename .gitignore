@@ -1,0 +1,8 @@
+build/
+build-*/
+firmware/build/
+firmware/build-*/
+firmware/bin/
+*.uf2
+.DS_Store
+.vscode/

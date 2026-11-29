@@ -1,0 +1,19 @@
+// C64 Keyboard Pico – display, Prev / Next keys and the config menu
+// Copyright (c) 2026 Martin Oswald (1MHz.de) - SPDX-License-Identifier: MIT
+#ifndef C64KBP_UI_H
+#define C64KBP_UI_H
+
+#include <stdbool.h>
+#include "kb.h"
+
+void ui_init(const char *version);      // after settings_load()
+/** Every 1 ms with the debounced keyboard state. Returns true while the keys must not go
+ *  to the C64 / computer - since v0.2.6 never (the menu is worked with Prev / Next only). */
+bool ui_tick(const kb_state_t *keys);
+bool ui_menu_open(void);
+void ui_wake(void);                     // key activity: display on again
+void ui_coupled(void);                  // a Pico64 was just coupled: message on the display
+/** Supply as text for the display, e.g. "Akku 3.92V 80%". */
+const char *ui_supply_text(void);
+
+#endif

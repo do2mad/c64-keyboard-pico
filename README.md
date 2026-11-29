@@ -1,0 +1,176 @@
+# C64 Keyboard Pico
+
+*Deutsche Version: [README.de.md](README.de.md)*
+
+Firmware and conversion guide that turn the [C64 Keyboard](https://github.com/svenpetersen1965/C64-Keyboard)
+by **Sven Petersen** (standard version, Rev. 2) into a **wireless C64 keyboard**. A
+**Raspberry Pi Pico 2 W** on a [CBM2 Keyboard PCB](https://github.com/do2mad/cbm2-keyboard/tree/main/hardware)
+(with charger, battery and cable socket) replaces the Pro Micro and the PCF8575. Sven's PCB stays as it is.
+
+```
+C64 Keyboard ──J1 cable──> Pico 2 W (CBM2 PCB) ──Bluetooth or cable (J2)──> Pico64 in the C64
+                                    └────────────────USB─────────────────> MiSTer / PC / Mac / VICE
+```
+
+![C64 Keyboard with Pico 2 W](docs/images/top.jpg)
+
+> **Status v0.2.7:** built and tested on Martin's keyboard: Bluetooth to the Pico64 with coupling,
+> USB keyboard, display with menu, speaker, LED strip, battery. Coupling with several Pico64 in the
+> same room is not tried yet.
+
+| | |
+|---|---|
+| ![Inside](docs/images/inside.jpg) | ![Back](docs/images/back.jpg) |
+| Inside: carrier with Pico 2 W and charger, XL63070 (left), 5000 mAh battery | Back: on/off switch, USB of the Pico 2 W, USB-C for charging |
+| ![Display](docs/images/display.jpg) | ![Message on the C64](docs/images/display-messages.jpg) |
+| Display: connected to Pico64 `03ec`, battery level | On the C64: message after coupling and CTRL + C= + F1 |
+
+## Features
+
+- **Bluetooth** to a [Pico64 Keyboard](https://github.com/do2mad/pico64-keyboard) (or BT-64 / Blue-64) – no PIN, **coupled to exactly one Pico64**
+- **Cable** to the Pico64 (J2 of the CBM2 PCB → Pico64 J3): 3–5 ms latency, powered by the C64, Bluetooth off
+- **USB keyboard** for MiSTer (C64 core), PC and Mac (German / US) and **VICE** (positional)
+- **Battery** (LiPo + TP4056 charger on the CBM2 PCB) with voltage display, power saving
+- Still used from Sven's PCB: **Prev/Next keys**, **speaker**, **LED strip** (off by default),
+  **OLED display** (0.91" / 0.96" / 1.3"), Shift Lock, TL7705 – the PCB keeps running on 5 V from a
+  buck-boost module (XL63070)
+- **Config menu** on the display, worked with Prev/Next while you keep typing on the C64
+- Start-up tune "Are you keeping up with the Commodore?" like the original firmware
+
+## Usage
+
+In detail with all menu entries: **[user guide](docs/USAGE.md)**
+
+| Keys | Action |
+|---|---|
+| Prev / Next | LED effect − / + (only while the LED strip is lit), or emulator keys (see menu) |
+| hold Prev + Next 1 s | open / close the menu |
+| CTRL + C= + F1 | types version and supply, e.g. `c64kbp v0.2.7 akku 3.92v 80%` |
+| C= + CTRL while switching on | forget the coupled Pico64 and couple again (see below) |
+| RESTORE + F1 / F2 / F3 / F5 / F7 / F8 | USB output: MiSTer / VICE / PC DE / PC US / Mac DE / Mac US |
+
+**In the menu** only Prev and Next are used – the keyboard keeps typing on the C64 meanwhile.
+The menu texts are German.
+
+| Key | Action |
+|---|---|
+| Next short | next entry |
+| Next held (from 0.7 s, repeats) | entry before |
+| Prev short | value + |
+| Prev held (from 0.7 s, repeats) | value − |
+| Prev + Next 1 s, "Ende" | close and save (also after 60 s without Prev/Next) |
+
+| Menu entry | Values |
+|---|---|
+| Prev/Next | **LED-Effekt** · Emulator (VICE: Alt+8 disk / Alt+C cartridge, MiSTer: F12 menu) |
+| LED-Streifen (LED strip) | **Aus** (off) · Ein (on) · Auto (only with USB or cable power) |
+| LED-Effekt | 1–3 rainbow (fast … slow), 4–9 wave red / green / blue / magenta / yellow / cyan |
+| LED-Helligkeit, LED-Anzahl | brightness 8–128, number of LEDs 1–60 (default 32, 23) |
+| USB-Tastatur | **Ein** · Aus (only the console on USB, e.g. while programming) |
+| USB-Ausgabe | MiSTer · PC DE · PC US · Mac DE · Mac US · VICE |
+| Ton (sound) | **Ein** · Aus |
+| Startmelodie | **Jingle** · kurz (short) |
+| Display aus (display off) | after 10 s · **30 s** · 45 s · 1 min · 1.5 min · 2 min · 3 min · 5 min · never |
+| Display | none · **0.91" 128x32** · 0.96" 128x64 · 1.3" SH1106 |
+| Display drehen | turned 180°: no · yes |
+| Bluetooth | couple again (shows the coupled Pico64, e.g. `3f2a`) |
+| Info | firmware version |
+
+**VICE:** RESTORE alone = F12 (RESTORE), hold 1.5 s = soft reset (Alt+F9), 3 s = hard reset
+(Alt+F12) – with a beep, like the original firmware. Choose the positional keymap for a German PC
+layout in VICE.
+
+## Power consumption
+
+Measured by Martin at the battery (5000 mAh), keyboard connected via Bluetooth:
+
+| Mode | Current | Run time with 5000 mAh (approx.) |
+|---|---|---|
+| display off, no LED strip | 53–54 mA | 83 h |
+| display on, no LED strip | 60–62 mA | 73 h |
+| LED strip plugged in, LEDs off | 92 mA | 49 h |
+| LEDs on (23 LEDs, brightness 32) | up to 160 mA | 28 h |
+
+A WS2812B strip draws about 1 mA per LED even when dark – on the battery it is worth unplugging it.
+
+## Coupling
+
+The keyboard remembers **one** Pico64 and from then on only connects to that one – at any distance,
+even with several Pico64 in the room.
+
+1. **Hold C= + CTRL while switching on**, or choose "Bluetooth: neu koppeln" in the menu. A new
+   keyboard couples by itself on the first start.
+2. Hold the keyboard **10–40 cm from the C64** you want (closer with the case closed). The display
+   shows "Koppeln: nah an C64", the Pico LED flashes fast. Only a Pico64 close by is taken, the
+   strongest one wins.
+3. Coupled: the display shows "Gekoppelt Pico64 3f2a", and the C64 shows e.g.
+   `gekoppelt 3f2a c64kbp v0.2.7 akku 3.92v 80%` (address, firmware, supply).
+
+This prevents mix-ups but is no lock: the app or other devices can still connect to the Pico64.
+
+## Conversion
+
+Step by step with all connections, pin numbers and the position of every contact in the sockets:
+**[docs/CONVERSION.md](docs/CONVERSION.md)** (German: [docs/UMBAU.de.md](docs/UMBAU.de.md))
+
+In short: pull out the Pro Micro and the PCF8575 module. The Pico 2 W sits on a **CBM2 Keyboard
+PCB** (carrier); its 23-pin header J1 is cabled to the empty sockets M1 and M2 of Sven's PCB – no
+soldering on Sven's PCB. An **XL63070** (buck-boost) makes 5.0 V from VSYS for Sven's PCB, so the
+TL7705 stays.
+
+| J1 carrier | Pico | Pico pin | Sven's PCB | Signal |
+|---|---|---|---|---|
+| 1–8 | GP0–GP7 | 1, 2, 4, 5, 6, 7, 9, 10 | M1 row A pin 10 … 3 | COL0–COL7 |
+| 9–16 | GP8–GP15 | 11, 12, 14, 15, 16, 17, 19, 20 | M1 row B pin 3 … 10 | ROW0–ROW7 |
+| 17 | GP16 | 21 | M2 pin 7 | RESTORE |
+| 18 / 19 | GP17 / GP18 | 22 / 24 | M2 pin 18 / 19 | Prev / Next |
+| 20 | GP19 | 25 | M2 pin 8 | speaker |
+| 21 / 23 | GP20 / GP21 | 26 / 27 | M2 pin 5 / 6 | SDA / SCL (OLED) |
+| – | GP26 | 31 | M2 pin 9 | LED strip (own wire) |
+| – | XL63070 5.0 V / GND | – / 38 | M2 pin 21 / pins 3 + 23 | +5V / GND |
+
+Pin 22 of the carrier's J1 is not connected. On the carrier itself: GP22 = cable detect and GP28 =
+cable data (J2 to the Pico64).
+
+## Firmware
+
+Easiest on the **[flash page](https://1mhz.de/Pico64/)** right from Chrome or Edge (device "C64
+Keyboard Pico"). Or copy `c64-keyboard-pico-vX.Y.Z.uf2` from the
+[latest release](https://github.com/do2mad/c64-keyboard-pico/releases/latest) to the Pico: hold
+BOOTSEL, plug in USB, drag the file onto the drive `RP2350`. The menu settings are kept across updates.
+
+Build it yourself (Pico SDK 2.2.0, Arm GNU Toolchain 12 or newer):
+
+```sh
+cd firmware && mkdir build && cd build
+cmake -DPICO_SDK_PATH=/path/to/pico-sdk ..
+make -j
+```
+
+USB console (115200 baud): `d` key log, `!s` status, `!r` Bluetooth search again, `!v` voltage,
+`!u` / `!u0`…`!u5` USB output.
+
+## Links
+
+| | |
+|---|---|
+| **C64 Keyboard** by Sven Petersen (PCB, original firmware) | https://github.com/svenpetersen1965/C64-Keyboard |
+| **Pico64 Keyboard** (adapter in the C64, the other end for Bluetooth and cable) | https://github.com/do2mad/pico64-keyboard |
+| **Flash page** (flash the firmware right from the browser) | https://1mhz.de/Pico64/ |
+| **CBM2 Keyboard** (carrier PCB) | https://github.com/do2mad/cbm2-keyboard |
+| User guide · conversion guide | [docs/USAGE.md](docs/USAGE.md) · [docs/CONVERSION.md](docs/CONVERSION.md) |
+
+## Forum
+
+Questions and experiences are welcome in the [1MHz.de](https://1mhz.de) forum (German).
+
+## Credits
+
+Hardware: **Sven Petersen**, [C64-Keyboard](https://github.com/svenpetersen1965/C64-Keyboard).
+The firmware is based on [CBM2 Keyboard](https://github.com/do2mad/cbm2-keyboard) and
+[Pico64 Keyboard](https://github.com/do2mad/pico64-keyboard).
+
+## License
+
+Firmware and documentation: MIT, see [LICENSE](LICENSE); third-party notes in [NOTICE](NOTICE).
+The PCB belongs to Sven Petersen's project and is under its license.

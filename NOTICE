@@ -1,0 +1,32 @@
+C64 Keyboard Pico
+Copyright (c) 2026 Martin Oswald (https://1mhz.de)
+
+Firmware and documentation: MIT License (LICENSE).
+
+This project only contains firmware and a conversion guide. The keyboard PCB itself is the
+"C64 Keyboard" (standard version) by Sven Petersen, https://github.com/svenpetersen1965/C64-Keyboard,
+under the license of that project. No files of that project are included. The VICE key table
+in firmware/usb_out.c follows the positional German assignment of its original Pro Micro
+firmware (a list of key positions, no code), and the start-up jingle in firmware/board.c uses
+the note table of that firmware ("Are you keeping up with the Commodore?", the melody of a
+Commodore TV commercial).
+
+Third-party components (not part of this repository, pulled in by the build):
+
+- Raspberry Pi Pico SDK - Copyright (c) Raspberry Pi (Trading) Ltd., BSD-3-Clause
+  https://github.com/raspberrypi/pico-sdk
+  firmware/pico_sdk_import.cmake is an unmodified copy from the SDK.
+  firmware/btstack_config.h is based on the pico-examples configuration (BSD-3-Clause).
+  firmware/ws2812.pio is from pico-examples (pio/ws2812), BSD-3-Clause.
+  The VSYS measurement in firmware/battery.c follows pico-examples (adc/read_vsys), BSD-3-Clause.
+- TinyUSB - Copyright (c) Ha Thach (tinyusb.org), MIT. Part of the Pico SDK.
+  firmware/tusb_config.h and the USB descriptors follow the TinyUSB examples.
+- BTstack - Copyright (c) BlueKitchen GmbH. Licensed for use on Raspberry Pi RP2040/RP2350
+  based devices through Raspberry Pi, see the BTstack license in the Pico SDK.
+- CYW43 driver - Copyright (c) Damien P. George / Raspberry Pi. Licensed for use with
+  Raspberry Pi RP2040/RP2350 based devices, see its LICENSE in the Pico SDK.
+
+Large parts of the firmware come from CBM2 Keyboard and Pico64 Keyboard (same author, MIT):
+https://github.com/do2mad/cbm2-keyboard, https://github.com/do2mad/pico64-keyboard
+
+Commodore is a trademark of its respective owners.

@@ -1,0 +1,208 @@
+# Bedienungsanleitung: C64 Keyboard Pico
+
+*English version: [USAGE.md](USAGE.md)*
+
+Diese Anleitung beschreibt die Bedienung der fertig umgebauten Tastatur. Wie man sie baut, steht in
+der [Umbauanleitung](UMBAU.de.md).
+
+![Display](images/display.jpg)
+
+## Inhalt
+
+1. [Einschalten](#1-einschalten)
+2. [Das Display](#2-das-display)
+3. [Mit dem C64 verbinden](#3-mit-dem-c64-verbinden)
+4. [Die Taster Prev und Next](#4-die-taster-prev-und-next)
+5. [Das Menü](#5-das-menü)
+6. [Alle Menüpunkte](#6-alle-menüpunkte)
+7. [Als USB-Tastatur am Rechner](#7-als-usb-tastatur-am-rechner)
+8. [Akku](#8-akku)
+9. [Tastenkombinationen auf einen Blick](#9-tastenkombinationen-auf-einen-blick)
+10. [Wenn etwas nicht geht](#10-wenn-etwas-nicht-geht)
+
+## 1. Einschalten
+
+- **Am Akku:** mit dem Schalter (bzw. Jumper J3) einschalten.
+- **Am USB:** das USB-Kabel am Pico einstecken. Dann läuft die Tastatur auch ohne Akku.
+- **Am Kabel zum Pico64:** Das Kabel versorgt die Tastatur vom C64 aus.
+
+Beim Einschalten erscheint das Startbild, und der Lautsprecher spielt die Startmelodie
+„Are you keeping up with the Commodore?“. Die Tastatur ist sofort bereit, die Melodie läuft im
+Hintergrund.
+
+## 2. Das Display
+
+Im Normalbetrieb zeigt das Display (0,91", 128 × 32 Punkte):
+
+| Zeile | Inhalt | Beispiel |
+|---|---|---|
+| oben, groß | Verbindung | `Pico64` (Bluetooth), `Kabel`, `USB` |
+| oben rechts | | `1MHz.de` |
+| dritte Zeile | Einzelheiten | `Bluetooth 03ec` (gekoppelter Pico64), `Ausgabe PC DE` (USB) |
+| unten | Versorgung | `Akku 3.92V 80%`, `USB 4.78V`, `Kabel 4.70V` |
+
+Solange keine Verbindung besteht, steht oben klein `Suche Pico64 ...` oder `keine Verbindung`.
+
+**Meldungen** (z. B. nach einem Tastendruck auf Prev/Next) stehen 2 Sekunden lang groß im Display,
+danach kommt wieder das Startbild.
+
+**Display aus:** Nach der eingestellten Zeit ohne Tastendruck schaltet sich das Display ab
+(Standard 30 s). Das spart Strom. Jede Taste schaltet es wieder ein, der Tastendruck geht trotzdem
+normal an den C64.
+
+Bei einem 0,96"- oder 1,3"-Display (128 × 64) zeigt das Startbild zusätzlich den LED-Effekt, die
+Funktion der Prev/Next-Taster und die Firmware-Version.
+
+## 3. Mit dem C64 verbinden
+
+Im C64 steckt ein [Pico64 Keyboard](https://github.com/do2mad/pico64-keyboard). Die Tastatur
+verbindet sich damit auf zwei Wegen:
+
+- **Bluetooth:** einfach einschalten. Die Tastatur sucht ihren Pico64 und verbindet sich selbst,
+  ohne PIN. Das Display zeigt dann `Pico64`.
+- **Kabel:** das 4-polige Kabel an J2 der Tastatur und J3 des Pico64 stecken. Bluetooth schaltet sich
+  dann ab, und die Tastatur reagiert so schnell wie eine eingebaute (3–5 ms).
+
+### Koppeln: die Tastatur an einen bestimmten C64 binden
+
+Die Tastatur merkt sich **einen** Pico64 und verbindet sich danach nur noch mit ihm. Das ist wichtig,
+wenn mehrere C64 mit Pico64 im Raum stehen.
+
+1. **C= und CTRL gedrückt halten und dabei einschalten.** Alternativ im Menü „Bluetooth“ wählen
+   (siehe unten). Eine neue Tastatur koppelt beim ersten Einschalten von selbst.
+2. Das Display zeigt `Koppeln: nah an C64`, die LED am Pico blinkt schnell.
+3. Die Tastatur **10–40 cm an den gewünschten C64** halten. Bei geschlossenem Gehäuse eher dichter.
+4. Nach wenigen Sekunden zeigt das Display `Gekoppelt Pico64 03ec`. Auf dem C64-Bildschirm erscheint
+   z. B. `gekoppelt 03ec c64kbp v0.2.7 akku 3.92v 80%`. Die vier Zeichen nach „gekoppelt“ sind die
+   Kennung des Pico64.
+
+Danach ist die Entfernung egal. Die Tastatur verbindet sich auch nach dem Aus- und Einschalten nur
+noch mit diesem Pico64.
+
+## 4. Die Taster Prev und Next
+
+Die beiden Taster unter der Leertaste haben zwei Aufgaben:
+
+**Im Normalbetrieb**, je nach Einstellung im Menü (Punkt „Prev/Next“):
+
+| Einstellung | Prev | Next |
+|---|---|---|
+| **LED-Effekt** (Standard) | vorheriger LED-Effekt | nächster LED-Effekt |
+| **Emulator** | VICE: Alt+8 (Diskette einlegen), MiSTer: F12 (Menü) | VICE: Alt+C (Modul einlegen), MiSTer: F12 |
+
+Ist der LED-Streifen aus, tun Prev und Next im LED-Modus nichts. Die Emulator-Tasten gehen nur,
+wenn die Tastatur per USB an einem Rechner hängt.
+
+**Beide zusammen 1 Sekunde halten** öffnet das Menü.
+
+## 5. Das Menü
+
+**Öffnen:** Prev und Next zusammen **1 Sekunde** halten. Ein kurzer Ton bestätigt.
+
+Das Display zeigt dann:
+
+```
+ Menue 3/15            ← welcher Punkt von wie vielen
+ LED-Effekt            ← Name des Menüpunkts
+ ▶ 1 Regenbogen 1      ← aktueller Wert
+ Next:Punkt Prev:Wert  ← Hilfe
+```
+
+**Bedienen** – nur mit Prev und Next:
+
+| Taster | Wirkung |
+|---|---|
+| **Next** kurz | zum **nächsten** Menüpunkt |
+| **Next** halten (ab 0,7 s) | zum **vorherigen** Menüpunkt, wiederholt sich, solange man hält |
+| **Prev** kurz | Wert **weiterschalten** (+) |
+| **Prev** halten (ab 0,7 s) | Wert **zurückschalten** (−), wiederholt sich, solange man hält |
+
+**Schließen:** Prev und Next zusammen **1 Sekunde** halten, oder den letzten Punkt „Ende“ mit Prev
+bestätigen. Nach 60 Sekunden ohne Prev/Next schließt sich das Menü von selbst. Beim Schließen wird
+alles gespeichert, das Display zeigt kurz „Gespeichert“. Die Einstellungen bleiben auch beim
+Ausschalten und bei einem Firmware-Update erhalten.
+
+**Während das Menü offen ist, tippt die Tastatur ganz normal weiter auf dem C64.**
+
+## 6. Alle Menüpunkte
+
+| Nr. | Menüpunkt | Werte (Standard fett) | Bedeutung |
+|---|---|---|---|
+| 1 | Prev/Next | **LED-Effekt** · Emulator | was die Taster im Normalbetrieb tun (Abschnitt 4) |
+| 2 | LED-Streifen | **Aus** · Ein · Auto | Auto = nur mit USB- oder Kabelstrom, am Akku aus |
+| 3 | LED-Effekt | **1** … 9 | 1–3 Regenbogen schnell / mittel / langsam, 4–9 Welle rot, grün, blau, magenta, gelb, cyan |
+| 4 | LED-Helligkeit | 8 · 16 · **32** · 64 · 128 | höher = heller und mehr Strom |
+| 5 | LED-Anzahl | 1 … 60, **23** | Anzahl der LEDs am Streifen |
+| 6 | USB-Tastatur | **Ein** · Aus (Konsole) | Aus = am USB keine Tasten an den Rechner, nur die Konsole |
+| 7 | USB-Ausgabe | **MiSTer** · PC DE · PC US · Mac DE · Mac US · VICE | wofür die USB-Tastatur passt (Abschnitt 7) |
+| 8 | Ton | **Ein** · Aus | alle Töne des Lautsprechers |
+| 9 | Startmelodie | **Jingle** · kurz | beim Umschalten wird die Melodie vorgespielt |
+| 10 | Display aus | 10 s · **30 s** · 45 s · 1 min · 1,5 min · 2 min · 3 min · 5 min · nie | Abschaltzeit ohne Tastendruck |
+| 11 | Display | keins · **0,91" 128x32** · 0,96" 128x64 · 1,3" SH1106 | Art des Displays, wird beim Schließen übernommen |
+| 12 | Display drehen | **nein** · ja | um 180° gedreht, falls das Display andersherum eingebaut ist |
+| 13 | Bluetooth | neu koppeln (zeigt den gekoppelten Pico64) | Prev = neu koppeln (Abschnitt 3), das Menü schließt sich dabei |
+| 14 | Info | Firmware-Version | nur Anzeige |
+| 15 | Ende | speichern | Prev = Menü schließen |
+
+**LED-Streifen am Akku:** Ein WS2812B-Streifen braucht auch dunkel etwa 1 mA pro LED, leuchtend
+deutlich mehr. Für lange Akkulaufzeit „Auto“ wählen oder den Streifen abziehen.
+
+## 7. Als USB-Tastatur am Rechner
+
+Die Tastatur am Pico per USB an Mac, PC, Raspberry Pi oder MiSTer anschließen. Solange keine
+Verbindung zu einem Pico64 besteht, arbeitet sie dort als normale USB-Tastatur.
+
+Die Ausgabe passt man an das Zielsystem an, im Menü (Punkt „USB-Ausgabe“) oder mit
+**RESTORE + Funktionstaste**:
+
+| Tasten | Ausgabe | Besonderheiten |
+|---|---|---|
+| RESTORE + F1 | **MiSTer**, C64-Core | RESTORE allein = F11 |
+| RESTORE + F2 (SHIFT + F1) | **VICE**, positionsgleich | RESTORE = F12, RESTORE 1,5 s halten = Soft-Reset, 3 s = Hard-Reset (mit Ton) |
+| RESTORE + F3 | PC, deutsches Layout | es kommt an, was auf der Taste steht |
+| RESTORE + F5 | PC, US-Layout | |
+| RESTORE + F7 | Mac, deutsches Layout | |
+| RESTORE + F8 (SHIFT + F7) | Mac, US-Layout | |
+
+Bei VICE in den Einstellungen die positionsgleiche Tastaturbelegung („positional“) für ein deutsches
+PC-Layout wählen.
+
+**Beim Programmieren oder Testen** stört es, wenn jede Taste im Rechner landet. Dann im Menü
+„USB-Tastatur: Aus“ einstellen. Am USB bleibt nur die Konsole (115200 Baud) mit dem
+Tasten-Protokoll.
+
+## 8. Akku
+
+- **Laden:** über die USB-C-Buchse des Lademoduls. Die LED am Modul zeigt den Ladevorgang.
+- **Anzeige:** unten im Display, z. B. `Akku 3.81V 53%`. Voll geladen sind es etwa 4,1–4,2 V.
+- **Abfragen auf dem C64:** CTRL + C= + F1 tippt Version und Versorgung, z. B.
+  `c64kbp v0.2.7 akku 3.92v 80%`.
+- **Laufzeit** mit 5000 mAh (gemessen): etwa 73 h mit Display, 83 h mit abgeschaltetem Display, ohne
+  LED-Streifen. Mit LED-Streifen deutlich weniger, siehe [README](../README.de.md#stromverbrauch).
+
+## 9. Tastenkombinationen auf einen Blick
+
+| Tasten | Wirkung |
+|---|---|
+| Prev + Next 1 s halten | Menü öffnen / schließen |
+| Prev / Next | LED-Effekt − / + oder Emulator-Tasten |
+| C= + CTRL beim Einschalten halten | neu koppeln |
+| CTRL + C= + F1 | Version und Akkustand auf den C64 tippen |
+| RESTORE + F1 / F2 / F3 / F5 / F7 / F8 | USB-Ausgabe wählen (nur am USB) |
+| RESTORE 1,5 s / 3 s halten | Soft- / Hard-Reset in VICE (nur USB-Ausgabe VICE) |
+
+Shift Lock rastet wie beim Original ein und wirkt wie gehaltenes SHIFT.
+
+## 10. Wenn etwas nicht geht
+
+| Problem | Lösung |
+|---|---|
+| Tastatur verbindet sich nicht | Ist der Pico64 eingeschaltet? Ist sie mit einem anderen Pico64 gekoppelt? Dann neu koppeln (C= + CTRL beim Einschalten). |
+| Tasten landen im Rechner statt im C64 | Die Tastatur hängt am USB und hat keine Verbindung zum Pico64. Pico64 einschalten oder „USB-Tastatur: Aus“. |
+| LED-Streifen bleibt dunkel | Menü „LED-Streifen: Ein“ (am Akku nicht „Auto“). Ist GP26 mit M2 Pin 9 verbunden? |
+| Prev/Next reagieren nicht | Im LED-Modus bei ausgeschaltetem Streifen gewollt. Im Emulator-Modus nur am USB. |
+| Display bleibt dunkel | Display-Zeit abgelaufen: eine Taste drücken. Sonst Menü „Display“ prüfen (Typ). |
+| Display steht auf dem Kopf | Menü „Display drehen: ja“. |
+| Kein Ton | Menü „Ton: Ein“. |
+
+Fragen und Erfahrungen gern im Forum [1MHz.de](https://1mhz.de).

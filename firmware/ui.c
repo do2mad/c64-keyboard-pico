@@ -1,0 +1,436 @@
+// C64 Keyboard Pico – display, Prev / Next keys and the config menu
+// Copyright (c) 2026 Martin Oswald (1MHz.de) - SPDX-License-Identifier: MIT
+//
+// Prev / Next (the two extra keys of the PCB):
+//   pressed alone       - LED effect - / +   (setting "Prev/Next: LED-Effekt", default)
+//                       - emulator keys      (setting "Prev/Next: Emulator"):
+//                         VICE Alt+8 / Alt+C, MiSTer F12 - only while USB is the output
+//   both held 1 s       - open / close the config menu
+//
+// The menu is worked with Prev / Next only - the keyboard keeps typing on the C64 meanwhile:
+//   Next short   next entry          Next held (0.7 s, repeats)   entry before
+//   Prev short   value +             Prev held (0.7 s, repeats)   value -
+//   Prev + Next 1 s, entry "Ende" or 60 s without Prev / Next: close and save
+//
+// Display: status (link, USB output, supply), messages for 2 s; off after the time set in
+// the menu without keys, any key switches it on again. The power LED of the PCB is not
+// used (stand-alone keyboard, the display shows that it is on).
+
+#include "ui.h"
+
+#include <stdio.h>
+#include <string.h>
+#include "pico/stdlib.h"
+
+#include "settings.h"
+#include "board.h"
+#include "oled.h"
+#include "ledstrip.h"
+#include "battery.h"
+#include "ble_link.h"
+#include "wire.h"
+#include "usb_kbd.h"
+#include "usb_out.h"
+
+#define MENU_HOLD_MS     1000
+#define MSG_MS           2000
+#define MENU_TIMEOUT_MS  60000
+#define SUPPLY_EVERY_MS  5000
+#define REDRAW_EVERY_MS  500
+#define SAVE_DELAY_MS    3000       // LED effect changed with Prev / Next: save a bit later
+
+static const char *fw_version;
+
+// ---------------------------------------------------------------------------
+// supply
+
+static char supply[24];
+static bool ext_power = true;       // USB or cable: the LED strip may light ("Auto")
+
+static void measure_supply(void) {
+    bool usb;
+    float vsys = battery_vsys(&usb);
+    bool cable = wire_connected();
+    ext_power = usb || cable;
+    int mv;
+    if (usb) {
+        mv = (int)(vsys * 1000.0f + 0.5f);
+        snprintf(supply, sizeof(supply), "USB %d.%02dV", mv / 1000, (mv % 1000) / 10);
+    } else if (cable) {
+        mv = (int)((vsys + BATTERY_DIODE_DROP) * 1000.0f + 0.5f);
+        snprintf(supply, sizeof(supply), "Kabel %d.%02dV", mv / 1000, (mv % 1000) / 10);
+    } else {
+        float bat = vsys + BATTERY_DIODE_DROP;
+        mv = (int)(bat * 1000.0f + 0.5f);
+        snprintf(supply, sizeof(supply), "Akku %d.%02dV %d%%", mv / 1000, (mv % 1000) / 10, battery_percent(bat));
+    }
+}
+
+const char *ui_supply_text(void) { return supply; }
+
+// ---------------------------------------------------------------------------
+// display state
+
+static absolute_time_t last_activity, msg_until, redraw_at, save_at, supply_at;
+static bool save_pending;
+static char msg1[24], msg2[24];
+static bool menu;
+static int  item;
+static absolute_time_t menu_activity;   // last Prev / Next in the menu (timeout)
+static uint8_t applied_oled, applied_flip;
+
+void ui_wake(void) {
+    last_activity = get_absolute_time();
+    if (oled_present() && !oled_is_on()) oled_power(true);
+}
+
+static void message(const char *a, const char *b) {
+    snprintf(msg1, sizeof(msg1), "%s", a);
+    snprintf(msg2, sizeof(msg2), "%s", b ? b : "");
+    msg_until = make_timeout_time_ms(MSG_MS);
+    redraw_at = get_absolute_time();
+    ui_wake();
+}
+
+static void apply_display(void) {
+    if (applied_oled != OLED_NONE && oled_present()) oled_power(false);
+    oled_init(cfg.oled, cfg.oled_flip);
+    applied_oled = cfg.oled;
+    applied_flip = cfg.oled_flip;
+    redraw_at = get_absolute_time();
+}
+
+// ---------------------------------------------------------------------------
+// menu entries
+
+enum { M_BTN, M_LED, M_EFFECT, M_BRIGHT, M_COUNT, M_USBKBD, M_USB, M_SOUND, M_TUNE, M_DIM,
+       M_OLED, M_FLIP, M_BT, M_INFO, M_END, M_ITEMS };
+
+static const char *const item_name[M_ITEMS] = {
+    "Prev/Next", "LED-Streifen", "LED-Effekt", "LED-Helligkeit", "LED-Anzahl", "USB-Tastatur", "USB-Ausgabe",
+    "Ton", "Startmelodie", "Display aus", "Display", "Display drehen", "Bluetooth", "Info", "Ende",
+};
+
+static const char *const onoff_name[ONOFF_COUNT] = { "Aus", "Ein", "Auto" };
+static const char *const oled_name[OLED_COUNT] = { "keins", "0,91\" 128x32", "0,96\" 128x64", "1,3\" SH1106" };
+static const char *const dim_name[DIM_COUNT] = {
+    "nach 10 s", "nach 30 s", "nach 45 s", "nach 1 min", "nach 1,5 min", "nach 2 min", "nach 3 min", "nach 5 min", "nie",
+};
+
+static const char *item_value(int i) {
+    static char buf[24];
+    switch (i) {
+    case M_BTN:    return cfg.btn_func == BTN_LED ? "LED-Effekt" : "Emulator";
+    case M_LED:    return onoff_name[cfg.led_strip];
+    case M_EFFECT: snprintf(buf, sizeof(buf), "%d %s", cfg.led_mode, ledstrip_mode_name(cfg.led_mode)); return buf;
+    case M_BRIGHT: snprintf(buf, sizeof(buf), "%d", settings_bright()); return buf;
+    case M_COUNT:  snprintf(buf, sizeof(buf), "%d LEDs", cfg.led_count); return buf;
+    case M_USBKBD: return cfg.usb_kbd_off ? "Aus (Konsole)" : "Ein";
+    case M_USB:    return usb_out_mode_short(usb_out_mode());
+    case M_SOUND:  return cfg.sound ? "Ein" : "Aus";
+    case M_TUNE:   return cfg.start_tune ? "kurz" : "Jingle";
+    case M_DIM:    return dim_name[cfg.oled_dim];
+    case M_OLED:   return oled_name[cfg.oled];
+    case M_FLIP:   return cfg.oled_flip ? "ja" : "nein";
+    case M_BT:
+        if (ble_link_pairing()) return "koppelt ...";
+        snprintf(buf, sizeof(buf), "neu koppeln (%s)", ble_link_partner_short()[0] ? ble_link_partner_short() : "-");
+        return buf;
+    case M_INFO:   snprintf(buf, sizeof(buf), "v%s", fw_version); return buf;
+    case M_END:    return "speichern";
+    }
+    return "";
+}
+
+static uint8_t wrap(int v, int lo, int hi) {
+    if (v < lo) return (uint8_t)hi;
+    if (v > hi) return (uint8_t)lo;
+    return (uint8_t)v;
+}
+
+static void menu_close(void);
+
+static void item_change(int i, int dir) {
+    switch (i) {
+    case M_BTN:    cfg.btn_func  = wrap(cfg.btn_func + dir, 0, BTN_COUNT - 1); break;
+    case M_LED:    cfg.led_strip = wrap(cfg.led_strip + dir, 0, ONOFF_COUNT - 1); break;
+    case M_EFFECT: cfg.led_mode  = wrap(cfg.led_mode + dir, 1, LED_MODES); break;
+    case M_BRIGHT: cfg.led_bright = wrap(cfg.led_bright + dir, 0, 4); break;
+    case M_COUNT:  cfg.led_count = wrap(cfg.led_count + dir, 1, LED_COUNT_MAX); break;
+    case M_USBKBD: cfg.usb_kbd_off = !cfg.usb_kbd_off; break;
+    case M_USB:    usb_out_set_mode(wrap(usb_out_mode() + dir, 0, OUT_COUNT - 1)); break;
+    case M_SOUND:  cfg.sound = !cfg.sound; break;
+    case M_TUNE:   cfg.start_tune = !cfg.start_tune; board_start_sound(); break;   // play it as a preview
+    case M_DIM:    cfg.oled_dim = wrap(cfg.oled_dim + dir, 0, DIM_COUNT - 1); break;
+    case M_OLED:   cfg.oled = wrap(cfg.oled + dir, 0, OLED_COUNT - 1); break;   // applied when closing
+    case M_FLIP:   cfg.oled_flip = !cfg.oled_flip; apply_display(); break;
+    case M_BT:     ble_link_pair_new(); menu_close(); message("Koppeln", "nah an den C64"); return;
+    case M_END:    menu_close(); return;
+    default: break;
+    }
+    if (i == M_SOUND && cfg.sound) board_beep_ok();
+}
+
+static void menu_open(void) {
+    menu = true;
+    item = 0;
+    menu_activity = get_absolute_time();
+    board_tone(3000, 60);
+    ui_wake();
+    redraw_at = get_absolute_time();
+    printf("menu open\n");
+}
+
+static void menu_close(void) {
+    menu = false;
+    save_pending = false;
+    settings_save();
+    if (cfg.oled != applied_oled || cfg.oled_flip != applied_flip) apply_display();
+    board_tone(1500, 60);
+    message("Gespeichert", NULL);
+    printf("menu closed\n");
+}
+
+// ---------------------------------------------------------------------------
+// drawing
+
+static const char *link_text(bool *big) {
+    *big = true;
+    if (wire_connected())  return "Kabel";
+    if (ble_link_ready())  return "Pico64";
+    if (usb_kbd_mounted()) return "USB";
+    *big = false;
+    if (ble_link_pairing()) return "Koppeln: nah an C64";
+    return ble_link_scanning() ? "Suche Pico64 ..." : "keine Verbindung";
+}
+
+static void draw_home(void) {
+    bool big;
+    const char *link = link_text(&big);
+    char line[24];
+    bool to_c64 = wire_connected() || ble_link_ready();
+    if (usb_kbd_mounted() && !to_c64) {
+        if (cfg.usb_kbd_off) snprintf(line, sizeof(line), "USB-Tastatur aus");
+        else                 snprintf(line, sizeof(line), "Ausgabe %s", usb_out_mode_short(usb_out_mode()));
+    }
+    else if (wire_connected())        snprintf(line, sizeof(line), "zum Pico64");
+    else if (ble_link_ready())        snprintf(line, sizeof(line), "Bluetooth %s", ble_link_partner_short());
+    else if (ble_link_pairing())      snprintf(line, sizeof(line), "10-40 cm halten");
+    else                              snprintf(line, sizeof(line), "Prev+Next = Menue");
+
+    if (big) oled_text(0, 0, 2, link);
+    else     oled_text(0, 0, 1, link);
+    oled_text(0, 2, 1, line);
+    oled_text(0, 3, 1, supply);
+    if (oled_height() == 32) oled_text(128 - 7 * 6, 1, 1, "1MHz.de");   // right of the big link text
+    if (oled_height() == 64) {
+        oled_hline(3);
+        char l[24];
+        bool lit = cfg.led_strip == ONOFF_ON || (cfg.led_strip == ONOFF_AUTO && ext_power);
+        snprintf(l, sizeof(l), "LED: %s", lit ? ledstrip_mode_name(cfg.led_mode) : "aus");
+        oled_text(0, 5, 1, l);
+        snprintf(l, sizeof(l), "Prev/Next: %s", cfg.btn_func == BTN_LED ? "LED" : "Emulator");
+        oled_text(0, 6, 1, l);
+        snprintf(l, sizeof(l), "v%s", fw_version);
+        oled_text(0, 7, 1, l);
+        oled_text(128 - 7 * 6, 7, 1, "1MHz.de");
+    }
+}
+
+static void draw_menu(void) {
+    char head[24];
+    snprintf(head, sizeof(head), "Menue %d/%d", item + 1, M_ITEMS);
+    if (oled_height() == 32) {
+        oled_text(0, 0, 1, head);
+        oled_text(0, 1, 1, item_name[item]);
+        int x = oled_text(0, 2, 1, "\xE2\x96\xB6 ");                 // ▶
+        oled_text(x, 2, 1, item_value(item));
+        oled_text(0, 3, 1, "Next:Punkt Prev:Wert");
+        oled_invert_line(0);
+        return;
+    }
+    // 128x64: title + 6 entries with value, the chosen one inverted
+    oled_text(0, 0, 1, head);
+    oled_invert_line(0);
+    int first = item - 2;
+    if (first < 0) first = 0;
+    if (first > M_ITEMS - 6) first = M_ITEMS - 6;
+    for (int r = 0; r < 6; r++) {
+        int i = first + r;
+        char l[32];
+        snprintf(l, sizeof(l), "%-10.10s %s", item_name[i], item_value(i));
+        oled_text(0, 1 + r, 1, l);
+        if (i == item) oled_invert_line(1 + r);
+    }
+    oled_text(0, 7, 1, "Next:Punkt Prev:Wert");
+}
+
+// characters on the display (UTF-8: continuation bytes do not count, ß is shown as "ss")
+static int text_len(const char *s) {
+    int n = 0;
+    for (const unsigned char *p = (const unsigned char *)s; *p; p++) {
+        if ((*p & 0xC0) != 0x80) n++;
+        if (p[0] == 0xC3 && p[1] == 0x9F) n++;
+    }
+    return n;
+}
+
+#define BIG_CHARS 10            // 128 pixels / 12 pixels per character in double size
+
+static void draw(void) {
+    oled_clear();
+    if (menu) draw_menu();
+    else if (!time_reached(msg_until)) {
+        // big letters only when the text fits, otherwise small (21 characters per line)
+        oled_text(0, 0, text_len(msg1) <= BIG_CHARS ? 2 : 1, msg1);
+        oled_text(0, 2, (oled_height() == 64 && text_len(msg2) <= BIG_CHARS) ? 2 : 1, msg2);
+    } else draw_home();
+}
+
+// ---------------------------------------------------------------------------
+
+void ui_init(const char *version) {
+    fw_version = version;
+    board_init();
+    ledstrip_init();
+    applied_oled = cfg.oled;
+    applied_flip = cfg.oled_flip;
+    if (!oled_init(cfg.oled, cfg.oled_flip) && cfg.oled != OLED_NONE)
+        printf("no display found on J7\n");
+    measure_supply();
+    last_activity = get_absolute_time();
+    supply_at = make_timeout_time_ms(SUPPLY_EVERY_MS);
+    redraw_at = get_absolute_time();
+    board_start_sound();
+}
+
+bool ui_menu_open(void) { return menu; }
+
+void ui_coupled(void) {
+    char l[24];
+    snprintf(l, sizeof(l), "Pico64 %s", ble_link_partner_short());
+    message("Gekoppelt", l);
+    board_beep_ok();
+}
+
+static void prev_next_short(bool next) {
+    if (cfg.btn_func == BTN_LED) {
+        // LED strip off (or "Auto" on the battery): Prev / Next do nothing
+        bool lit = cfg.led_strip == ONOFF_ON || (cfg.led_strip == ONOFF_AUTO && ext_power);
+        if (!lit) return;
+        cfg.led_mode = wrap(cfg.led_mode + (next ? 1 : -1), 1, LED_MODES);
+        char l[16];
+        snprintf(l, sizeof(l), "Effekt %d", cfg.led_mode);
+        message(l, ledstrip_mode_name(cfg.led_mode));
+        save_pending = true;
+        save_at = make_timeout_time_ms(SAVE_DELAY_MS);
+        board_tone(next ? 4000 : 2000, 100);
+        return;
+    }
+    bool usb_active = usb_kbd_mounted() && !ble_link_ready() && !wire_connected() && !cfg.usb_kbd_off;
+    if (!usb_active) { message("Emulator", "nur mit USB"); board_beep_error(); return; }
+    usb_out_emu_key(next);
+    if (usb_out_mode() == OUT_VICE) message(next ? "Alt+C" : "Alt+8", next ? "Modul" : "Diskette");
+    else if (usb_out_mode() == OUT_MISTER) message("F12", "MiSTer-Menue");
+    else message("Emulator", "nur VICE/MiSTer");
+    board_tone(next ? 4000 : 2000, 100);
+}
+
+#define LONG_MS    700          // Prev / Next held: the other direction
+#define REPEAT_MS  250
+
+// one of Prev / Next in the menu: short = forward, held = backward with repeat
+static void menu_button(bool next, int dir) {
+    if (next) item = (item + M_ITEMS + dir) % M_ITEMS;
+    else      item_change(item, dir);
+    menu_activity = get_absolute_time();
+    redraw_at = get_absolute_time();
+}
+
+bool ui_tick(const kb_state_t *k) {
+    static kb_state_t before;
+    static bool prev_was, next_was, combo, long_fired;
+    static absolute_time_t both_since, press_since, repeat_at;
+    static bool both;
+    static absolute_time_t restore_since;
+    static int restore_level;
+
+    board_tick();
+
+    // supply, LED strip
+    if (time_reached(supply_at)) {
+        measure_supply();
+        supply_at = make_timeout_time_ms(SUPPLY_EVERY_MS);
+    }
+    ledstrip_tick(cfg.led_strip == ONOFF_ON || (cfg.led_strip == ONOFF_AUTO && ext_power));
+
+    // any key: display on
+    if (memcmp(k, &before, sizeof(before)) != 0 || board_prev() || board_next()) ui_wake();
+
+    // Prev / Next
+    bool p = board_prev(), n = board_next();
+    if (p && n) {
+        if (!both) { both = true; both_since = get_absolute_time(); }
+        combo = true;
+        if (absolute_time_diff_us(both_since, get_absolute_time()) >= MENU_HOLD_MS * 1000) {
+            if (menu) menu_close(); else menu_open();
+            both_since = make_timeout_time_ms(3600000);        // only once per hold
+        }
+    } else {
+        both = false;
+    }
+    if ((p || n) && !(prev_was || next_was)) {                  // first one pressed
+        press_since = get_absolute_time();
+        long_fired = false;
+    }
+    // in the menu: one key held -> backwards, repeated
+    if (menu && !combo && (p != n) &&
+        absolute_time_diff_us(press_since, get_absolute_time()) >= LONG_MS * 1000) {
+        if (!long_fired || time_reached(repeat_at)) {
+            menu_button(n, -1);
+            long_fired = true;
+            repeat_at = make_timeout_time_ms(REPEAT_MS);
+        }
+    }
+    if (!p && !n) {
+        if (!combo && !long_fired) {                            // short press, let go
+            if (prev_was) { if (menu) menu_button(false, 1); else prev_next_short(false); }
+            if (next_was) { if (menu) menu_button(true, 1);  else prev_next_short(true); }
+        }
+        combo = false;
+        long_fired = false;
+    }
+    prev_was = p;
+    next_was = n;
+
+    if (menu && absolute_time_diff_us(menu_activity, get_absolute_time()) > MENU_TIMEOUT_MS * 1000ll) menu_close();
+
+    // RESTORE held with VICE as USB output: signals for soft (1.5 s) / hard reset (3 s)
+    bool usb_active = usb_kbd_mounted() && !ble_link_ready() && !wire_connected() && !cfg.usb_kbd_off;
+    if (k->restore && !before.restore) { restore_since = get_absolute_time(); restore_level = 0; }
+    if (k->restore && usb_active && usb_out_restore_resets() && !menu) {
+        int64_t ms = absolute_time_diff_us(restore_since, get_absolute_time()) / 1000;
+        if (restore_level == 0 && ms >= 1500) { restore_level = 1; board_tone(2000, 150); message("Reset", "loslassen"); }
+        if (restore_level == 1 && ms >= 3000) {
+            restore_level = 2;
+            board_tone(2000, 150); board_tone(0, 50); board_tone(2000, 150);
+            message("Hard-Reset", "loslassen");
+        }
+    }
+
+    before = *k;
+
+    if (save_pending && time_reached(save_at)) { save_pending = false; settings_save(); }
+
+    // display off after a while without keys
+    uint32_t dim = settings_dim_ms();
+    if (oled_is_on() && dim && !menu && absolute_time_diff_us(last_activity, get_absolute_time()) > (int64_t)dim * 1000)
+        oled_power(false);
+    if (oled_is_on() && time_reached(redraw_at)) {
+        draw();
+        redraw_at = make_timeout_time_ms(REDRAW_EVERY_MS);
+    }
+    oled_tick();
+
+    return false;                       // the keys always go to the C64 / computer
+}
