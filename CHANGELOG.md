@@ -2,7 +2,7 @@
 
 C64 Keyboard Pico. Neueste Version zuerst.
 
-## Doku 2026-11-30 (Firmware unverändert v0.2.7 / firmware unchanged)
+## Doku 2026-11-29 (Firmware unverändert v0.2.7 / firmware unchanged)
 
 ### Deutsch
 
