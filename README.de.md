@@ -14,8 +14,8 @@ C64 Keyboard ──J1-Kabel──> Pico 2 W (CBM2-Platine) ──Bluetooth oder 
 
 ![C64 Keyboard mit Pico 2 W](docs/images/top.jpg)
 
-> **Stand v0.2.7:** an Martins Tastatur aufgebaut und getestet: Bluetooth zum Pico64 mit Koppeln,
-> USB-Tastatur, Display mit Menü, Lautsprecher, LED-Streifen, Akku. Das Koppeln mit mehreren Pico64
+> **Stand v0.2.8:** an Martins Tastatur aufgebaut und getestet: Bluetooth zum Pico64 mit Koppeln,
+> USB-Tastatur, Display mit Menü, Lautsprecher, LED-Streifen, Akku mit Ruhemodus. Das Koppeln mit mehreren Pico64
 > im selben Raum ist noch nicht ausprobiert.
 
 | | |
@@ -30,7 +30,8 @@ C64 Keyboard ──J1-Kabel──> Pico 2 W (CBM2-Platine) ──Bluetooth oder 
 - **Bluetooth** zum [Pico64 Keyboard](https://github.com/do2mad/pico64-keyboard) (oder BT-64 / Blue-64) – ohne PIN, **gekoppelt an genau einen Pico64**
 - **Kabel** zum Pico64 (J2 der CBM2-Platine → Pico64 J3): 3–5 ms Verzögerung, Strom vom C64, Bluetooth aus
 - **USB-Tastatur** für MiSTer (C64-Core), PC und Mac (deutsch / US) und **VICE** (positionsgleich)
-- **Akku** (LiPo + Lademodul TP4056 auf der CBM2-Platine) mit Spannungsanzeige, Stromsparen
+- **Akku** (LiPo + Lademodul TP4056 auf der CBM2-Platine) mit Spannungsanzeige, Stromsparen und
+  **Ruhemodus** (ab 0.2.8: nach 10 min ohne Taste, mit Warnton; Aufwecken mit jeder Buchstabentaste)
 - Von Svens Platine weiter genutzt: **Prev/Next-Taster**, **Lautsprecher**, **LED-Streifen**
   (standardmäßig aus), **OLED-Display** (0,91" / 0,96" / 1,3"), Shift Lock, TL7705 – die Platine
   läuft über ein Buck-Boost-Modul (XL63070) weiter mit 5 V
@@ -45,7 +46,8 @@ Ausführlich mit allen Menüpunkten: **[Bedienungsanleitung](docs/BEDIENUNG.de.m
 |---|---|
 | Prev / Next | LED-Effekt − / + (nur wenn der LED-Streifen leuchtet), oder Emulator-Tasten (siehe Menü) |
 | Prev + Next 1 s halten | Menü öffnen / schließen |
-| CTRL + C= + F1 | tippt Version und Versorgung, z. B. `c64kbp v0.2.7 akku 3.92v 80%` |
+| CTRL + C= + F1 | tippt Version und Versorgung, z. B. `c64kbp v0.2.8 akku 3.92v 80%` |
+| CTRL + C= + F7 | sofort in den Ruhemodus (am Akku), Aufwecken mit einer Buchstabentaste |
 | C= + CTRL beim Einschalten | gekoppelten Pico64 vergessen und neu koppeln (siehe unten) |
 | RESTORE + F1 / F2 / F3 / F5 / F7 / F8 | USB-Ausgabe: MiSTer / VICE / PC DE / PC US / Mac DE / Mac US |
 
@@ -89,6 +91,8 @@ Gemessen von Martin am Akku (5000 mAh), Tastatur per Bluetooth verbunden:
 | Display an, ohne LED-Streifen | 60–62 mA | 73 h |
 | LED-Streifen gesteckt, LEDs aus | 92 mA | 49 h |
 | LEDs an (23 LEDs, Helligkeit 32) | bis 160 mA | 28 h |
+| **Ruhemodus** mit EN des XL63070 an GP27 ([Umbau](docs/UMBAU.de.md#7-stromversorgung)) | 3,9 mA | ca. 7 Wochen |
+| Ruhemodus mit EN an 3V3 (Pin 36) | 15,9 mA | ca. 2 Wochen |
 
 Ein WS2812B-Streifen zieht auch ausgeschaltet etwa 1 mA pro LED. Am Akku lohnt es sich, ihn abzuziehen.
 
@@ -103,7 +107,7 @@ weg, auch wenn mehrere Pico64 im Raum sind.
    Das Display zeigt „Koppeln: nah an C64“, die LED am Pico blinkt schnell. Genommen wird nur ein
    Pico64 in der Nähe, der stärkste gewinnt.
 3. Gekoppelt: Das Display zeigt „Gekoppelt Pico64 3f2a“, und auf dem C64 erscheint z. B.
-   `gekoppelt 3f2a c64kbp v0.2.7 akku 3.92v 80%` (Adresse, Firmware, Versorgung).
+   `gekoppelt 3f2a c64kbp v0.2.8 akku 3.92v 80%` (Adresse, Firmware, Versorgung).
 
 Das schützt vor Verwechslungen, ist aber keine Sperre: Die App oder andere Geräte können sich weiter
 mit dem Pico64 verbinden.

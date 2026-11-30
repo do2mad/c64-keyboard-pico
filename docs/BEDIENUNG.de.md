@@ -73,7 +73,7 @@ wenn mehrere C64 mit Pico64 im Raum stehen.
 2. Das Display zeigt `Koppeln: nah an C64`, die LED am Pico blinkt schnell.
 3. Die Tastatur **10–40 cm an den gewünschten C64** halten. Bei geschlossenem Gehäuse eher dichter.
 4. Nach wenigen Sekunden zeigt das Display `Gekoppelt Pico64 03ec`. Auf dem C64-Bildschirm erscheint
-   z. B. `gekoppelt 03ec c64kbp v0.2.7 akku 3.92v 80%`. Die vier Zeichen nach „gekoppelt“ sind die
+   z. B. `gekoppelt 03ec c64kbp v0.2.8 akku 3.92v 80%`. Die vier Zeichen nach „gekoppelt“ sind die
    Kennung des Pico64.
 
 Danach ist die Entfernung egal. Die Tastatur verbindet sich auch nach dem Aus- und Einschalten nur
@@ -102,7 +102,7 @@ wenn die Tastatur per USB an einem Rechner hängt.
 Das Display zeigt dann:
 
 ```
- Menue 3/15            ← welcher Punkt von wie vielen
+ Menue 3/17            ← welcher Punkt von wie vielen
  LED-Effekt            ← Name des Menüpunkts
  ▶ 1 Regenbogen 1      ← aktueller Wert
  Next:Punkt Prev:Wert  ← Hilfe
@@ -138,11 +138,13 @@ Ausschalten und bei einem Firmware-Update erhalten.
 | 8 | Ton | **Ein** · Aus | alle Töne des Lautsprechers |
 | 9 | Startmelodie | **Jingle** · kurz | beim Umschalten wird die Melodie vorgespielt |
 | 10 | Display aus | 10 s · **30 s** · 45 s · 1 min · 1,5 min · 2 min · 3 min · 5 min · nie | Abschaltzeit ohne Tastendruck |
-| 11 | Display | keins · **0,91" 128x32** · 0,96" 128x64 · 1,3" SH1106 | Art des Displays, wird beim Schließen übernommen |
-| 12 | Display drehen | **nein** · ja | um 180° gedreht, falls das Display andersherum eingebaut ist |
-| 13 | Bluetooth | neu koppeln (zeigt den gekoppelten Pico64) | Prev = neu koppeln (Abschnitt 3), das Menü schließt sich dabei |
-| 14 | Info | Firmware-Version | nur Anzeige |
-| 15 | Ende | speichern | Prev = Menü schließen |
+| 11 | Ruhemodus | nach 5 min · **nach 10 min** · nach 20 min · nach 30 min · nie | am Akku ohne Tastendruck in den Ruhemodus (Abschnitt 8) |
+| 12 | Ruhemodus-Toene | **Ein** · Aus | Warn-, Einschlaf- und Wecktöne – unabhängig von „Ton“, nur hier bewusst abschaltbar |
+| 13 | Display | keins · **0,91" 128x32** · 0,96" 128x64 · 1,3" SH1106 | Art des Displays, wird beim Schließen übernommen |
+| 14 | Display drehen | **nein** · ja | um 180° gedreht, falls das Display andersherum eingebaut ist |
+| 15 | Bluetooth | neu koppeln (zeigt den gekoppelten Pico64) | Prev = neu koppeln (Abschnitt 3), das Menü schließt sich dabei |
+| 16 | Info | Firmware-Version | nur Anzeige |
+| 17 | Ende | speichern | Prev = Menü schließen |
 
 **LED-Streifen am Akku:** Ein WS2812B-Streifen braucht auch dunkel etwa 1 mA pro LED, leuchtend
 deutlich mehr. Für lange Akkulaufzeit „Auto“ wählen oder den Streifen abziehen.
@@ -176,9 +178,34 @@ Tasten-Protokoll.
 - **Laden:** über die USB-C-Buchse des Lademoduls. Die LED am Modul zeigt den Ladevorgang.
 - **Anzeige:** unten im Display, z. B. `Akku 3.81V 53%`. Voll geladen sind es etwa 4,1–4,2 V.
 - **Abfragen auf dem C64:** CTRL + C= + F1 tippt Version und Versorgung, z. B.
-  `c64kbp v0.2.7 akku 3.92v 80%`.
+  `c64kbp v0.2.8 akku 3.92v 80%`.
 - **Laufzeit** mit 5000 mAh (gemessen): etwa 73 h mit Display, 83 h mit abgeschaltetem Display, ohne
   LED-Streifen. Mit LED-Streifen deutlich weniger, siehe [README](../README.de.md#stromverbrauch).
+- **Akku schwach:** unter 3,40 V piept die Tastatur zweimal und zeigt „Akku schwach“. Unter 3,30 V
+  zeigt sie „Akku leer“ und geht in den Ruhemodus. Diese Warnung kommt immer, auch bei „Ton: Aus“.
+
+### Ruhemodus
+
+Bei abgeschaltetem Display sieht man nicht, dass die Tastatur noch an ist. Damit der Akku dann nicht
+leer läuft, geht sie **am Akku** nach einer einstellbaren Zeit ohne Tastendruck in den Ruhemodus
+(Menü „Ruhemodus“, Standard 10 Minuten). Am USB und am Kabel zum Pico64 nicht.
+
+1. **1 Minute vorher** piept sie dreimal, das Display zeigt „Ruhemodus in 1 Minute“. **30 Sekunden
+   vorher** noch einmal. Jede Taste bricht ab.
+2. **Einschlafen:** eine fallende Tonfolge, dann sind Display, Bluetooth und die 5 V für Svens Platine
+   aus.
+3. **Aufwecken:** eine **Buchstaben- oder Zifferntaste** drücken (nicht ganz kurz antippen). RESTORE,
+   Prev und Next wecken nicht. Eine steigende Tonfolge, das Display zeigt „Aufgewacht“, nach 1–2
+   Sekunden ist die Verbindung zum Pico64 wieder da. Die Wecktaste selbst geht nicht an den C64.
+
+**Sofort schlafen legen:** CTRL + C= + F7.
+
+**Strom im Ruhemodus** (gemessen): etwa **3,9 mA** mit dem empfohlenen Umbau „EN an GP27“ (siehe
+[Umbau-Anleitung](UMBAU.de.md#7-stromversorgung)), sonst etwa 16 mA. Mit 5000 mAh hält eine
+vergessene Tastatur damit etwa 7 Wochen bzw. 2 Wochen statt gut 3 Tagen.
+
+Die Töne (Warnung, Einschlafen, Aufwecken) kommen auch bei „Ton: Aus“ – sonst wäre die Warnung
+sinnlos. Wer sie nicht möchte, schaltet sie bewusst mit „Ruhemodus-Toene: Aus“ ab.
 
 ## 9. Tastenkombinationen auf einen Blick
 
@@ -188,6 +215,8 @@ Tasten-Protokoll.
 | Prev / Next | LED-Effekt − / + oder Emulator-Tasten |
 | C= + CTRL beim Einschalten halten | neu koppeln |
 | CTRL + C= + F1 | Version und Akkustand auf den C64 tippen |
+| CTRL + C= + F7 | sofort in den Ruhemodus (am Akku) |
+| Buchstaben-/Zifferntaste | aus dem Ruhemodus aufwecken |
 | RESTORE + F1 / F2 / F3 / F5 / F7 / F8 | USB-Ausgabe wählen (nur am USB) |
 | RESTORE 1,5 s / 3 s halten | Soft- / Hard-Reset in VICE (nur USB-Ausgabe VICE) |
 
@@ -201,6 +230,7 @@ Shift Lock rastet wie beim Original ein und wirkt wie gehaltenes SHIFT.
 | Tasten landen im Rechner statt im C64 | Die Tastatur hängt am USB und hat keine Verbindung zum Pico64. Pico64 einschalten oder „USB-Tastatur: Aus“. |
 | LED-Streifen bleibt dunkel | Menü „LED-Streifen: Ein“ (am Akku nicht „Auto“). Ist GP26 mit M2 Pin 9 verbunden? |
 | Prev/Next reagieren nicht | Im LED-Modus bei ausgeschaltetem Streifen gewollt. Im Emulator-Modus nur am USB. |
+| Tastatur reagiert nicht, Display dunkel | Ruhemodus: eine Buchstabentaste drücken. Ist der Akku leer, laden. |
 | Display bleibt dunkel | Display-Zeit abgelaufen: eine Taste drücken. Sonst Menü „Display“ prüfen (Typ). |
 | Display steht auf dem Kopf | Menü „Display drehen: ja“. |
 | Kein Ton | Menü „Ton: Ein“. |

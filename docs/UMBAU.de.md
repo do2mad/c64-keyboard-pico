@@ -16,7 +16,7 @@ nur abgezogen. Der **Raspberry Pi Pico 2 W** sitzt auf einer
  └──────────────────────────────────────────────┘  + 5 V/GND  └──────────────────────────────┘
 ```
 
-> Getestet mit Firmware v0.2.7: Bluetooth zum Pico64, USB-Tastatur, Display, Lautsprecher,
+> Getestet mit Firmware v0.2.8: Bluetooth zum Pico64, USB-Tastatur, Display, Lautsprecher,
 > LED-Streifen. Die Belegung stammt aus Svens Eagle-Dateien Rev. 2. Trotzdem **jede Verbindung vor
 > dem ersten Einschalten mit dem Multimeter (Durchgang) prüfen**. Die Tabellen nennen dafür
 > jeweils ein Bauteil zum Gegenmessen.
@@ -223,7 +223,8 @@ Pico 2 W und dem Lademodul, die Drähte gehen in die Buchsen M1 und M2:
 LiPo ── TP4056 + DW01 ── J3 (Jumper) ── D1 1N5817 ──┐
 Kabel vom Pico64 (J2 Pin 3) ────────── D2 1N5817 ──┼── VSYS (Pico-Pin 39) ── XL63070 IN   OUT 5,0 V ──> Svens Platine (M2 Pin 21)
 USB am Pico ──────────────── Diode auf dem Pico ──┘
-                                                         XL63070 EN ── 3V3 (Pico-Pin 36)
+                                                         XL63070 EN ── GP27 (Pico-Pin 32), 100 kΩ nach GND
+                                                                       (oder ohne Ruhemodus-Umbau: 3V3, Pico-Pin 36)
 ```
 
 Das ist die Versorgung der CBM2-Platine, unverändert. Neu ist nur das XL63070 an VSYS. Statt des
@@ -241,7 +242,7 @@ Jumpers J3 lässt sich auch ein Schiebeschalter im Gehäuse anschließen, wie be
 nachmessen. Erst bei sicheren 5,0 V an Svens Platine anschließen. Zu hohe Spannung zerstört die
 74HC-Bausteine und kann über die Pull-ups auch den Pico beschädigen.
 
-### 5-V-Toleranz und Einschaltreihenfolge: EN des XL63070 an 3V3 (empfohlen)
+### 5-V-Toleranz und Einschaltreihenfolge: EN des XL63070 an GP27 (empfohlen)
 
 > **Kurz:** Im Betrieb ist alles im grünen Bereich. Es geht nur um die Millisekunden beim Ein- und
 > Ausschalten, und auch dann fließt höchstens etwa 0,5 mA. Wer schon ohne diese Änderung gebaut hat,
@@ -257,13 +258,21 @@ hat, schaltet der Pico das XL63070 über dessen EN-Eingang ein:
 1. Auf vielen XL63070-Modulen ist **EN über einen 10-kΩ-Widerstand fest mit VIN verbunden**. Diesen
    Widerstand **auslöten** (oder die Leiterbahn zwischen EN und Widerstand auftrennen). Sonst speist
    VIN über den Widerstand die 3,3-V-Leitung des Pico, und EN bleibt beim Ausschalten „high“.
-2. Einen Draht von **EN** an **3V3(OUT) des Pico, Pin 36** (nicht Pin 37 3V3_EN).
-3. Sonst nichts brücken – ist der Pico aus, zieht seine 3,3-V-Leitung EN auf 0 V.
+2. **Empfohlen (ab Firmware 0.2.8):** einen Draht von **EN** an **GP27, Pico-Pin 32**, und einen
+   Widerstand **100 kΩ von EN nach GND**. Die Firmware schaltet die 5 V gleich beim Start ein und im
+   **Ruhemodus** ab – dann ist die ganze 5-V-Seite stromlos (Ruhemodus etwa **3,9 mA** statt 16 mA am
+   Akku). Der 100-kΩ-Widerstand hält EN sicher auf Low, solange der Pico startet oder im
+   BOOTSEL-Modus ist. GP27 ist nicht 5-V-tolerant, an EN liegen aber nur die 3,3 V des Pico.
+   **Achtung:** Firmware vor 0.2.8 schaltet GP27 nicht – damit gibt es keine 5 V.
+3. **Einfacher, ohne Ruhemodus-Abschaltung:** einen Draht von **EN** an **3V3(OUT) des Pico, Pin 36**
+   (nicht Pin 37 3V3_EN). Ist der Pico aus, zieht seine 3,3-V-Leitung EN auf 0 V. Der Ruhemodus
+   funktioniert auch so, die 5-V-Seite bleibt dann aber an (etwa 16 mA).
 4. Prüfen: Ohne den Draht darf das Modul jetzt **keine** 5 V mehr liefern. Mit Draht kommen die 5 V,
    sobald der Pico läuft, und gehen mit ihm aus.
 
-Bei Martins Tastatur getestet: ohne Draht keine 5 V, mit Draht an Pin 36 kommen und gehen die 5 V
-mit dem Pico.
+Bei Martins Tastatur getestet: erst mit Draht an Pin 36, dann umgebaut auf GP27 + 100 kΩ. Gemessen
+am Akku (Multimeter): Display an 62,7 mA, Display aus 52,8 mA, **Ruhemodus 3,9 mA** (mit EN an Pin 36:
+15,9 mA).
 
 **C4 beim Ausschalten entladen (statt ihn zu entfernen):** Wer einen zweipoligen Umschalter als
 Ein/Aus-Schalter hat (ein Pol für den Akku), kann mit dem zweiten Pol die 5-V-Leitung beim Ausschalten
@@ -285,7 +294,7 @@ aus ist. Ohne diese Änderung ist der Strom über die Pull-ups (47 kΩ / 10 kΩ,
 klein, die kurzen Momente beim Ein- und Ausschalten liegen aber außerhalb des Datenblatts.
 
 GPIO 26–29 (ADC-Pins) sind nicht 5-V-tolerant. Dort hängen bei diesem Umbau nur reine Ausgänge
-(LED-Streifen, Kabel-Daten), keine Leitungen mit Pull-up. Alle Ausgänge zu Svens Platine arbeiten
+(LED-Streifen, Kabel-Daten, EN des XL63070), keine Leitungen mit Pull-up. Alle Ausgänge zu Svens Platine arbeiten
 wie Open Collector: Low oder hochohmig, nie aktiv High.
 
 ## 8. Kabel zum Pico64
@@ -320,7 +329,7 @@ die Verzögerung liegt bei 3–5 ms.
 6. **Menü:** Prev + Next 1 s halten. Damit beim Testen am Mac nichts in andere Fenster getippt wird:
    „USB-Tastatur: Aus“.
 7. **Koppeln:** C= + CTRL beim Einschalten halten, die Tastatur 10–40 cm an den C64 mit dem Pico64
-   halten. Danach tippt sie z. B. `gekoppelt 3f2a c64kbp v0.2.7 akku 3.92v 80%`.
+   halten. Danach tippt sie z. B. `gekoppelt 3f2a c64kbp v0.2.8 akku 3.92v 80%`.
 
 ## 10. Pinbelegung des Pico 2 W
 
@@ -334,7 +343,7 @@ die Verzögerung liegt bei 3–5 ms.
 | 6 | GP4 | COL4 | | 35 | ADC_VREF | – |
 | 7 | GP5 | COL5 | | 34 | GP28 | Kabel-Daten (J2 Pin 1) |
 | 8 | GND | | | 33 | GND | |
-| 9 | GP6 | COL6 | | 32 | GP27 | – |
+| 9 | GP6 | COL6 | | 32 | GP27 | EN des XL63070 (empfohlen, 100 kΩ nach GND) |
 | 10 | GP7 | COL7 | | 31 | GP26 | LED-Streifen |
 | 11 | GP8 | ROW0 | | 30 | RUN | – |
 | 12 | GP9 | ROW1 | | 29 | GP22 | Kabel-Erkennung (J2 Pin 2) |

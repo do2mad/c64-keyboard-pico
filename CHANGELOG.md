@@ -2,6 +2,26 @@
 
 C64 Keyboard Pico. Neueste Version zuerst.
 
+## v0.2.8 – 2026-11-30
+
+### Deutsch
+
+- **Ruhemodus am Akku:** nach 5 / **10** / 20 / 30 min ohne Taste (Menü „Ruhemodus“, auch „nie“) schlafen Display, Bluetooth und Pico. Vorher piept die Tastatur 1 min und 30 s vorher und zeigt es an, jede Taste bricht ab. Aufwecken mit einer Buchstaben- oder Zifferntaste (Neustart ohne Startmelodie, steigende Töne, „Aufgewacht“), die Verbindung zum Pico64 ist nach 1–2 s wieder da. Sofort schlafen: CTRL + C= + F7. Am USB und am Kabel kein Ruhemodus.
+- **Menü „Ruhemodus-Toene“:** Warn-, Einschlaf- und Wecktöne kommen auch bei „Ton: Aus“ und lassen sich nur hier bewusst abschalten.
+- **Akku-Warnung:** unter 3,40 V Warnton und „Akku schwach“, unter 3,30 V „Akku leer“ und Ruhemodus (die Schutzschaltung DW01 trennt erst bei etwa 2,4 V).
+- **Empfohlener Umbau: EN des XL63070 an GP27 (Pin 32) + 100 kΩ nach GND** statt an 3V3. Die Firmware schaltet damit die ganze 5-V-Seite im Ruhemodus ab. Gemessen am Akku: Ruhemodus **3,9 mA** (mit EN an 3V3: 15,9 mA), wach 52,8 mA (Display aus) / 62,7 mA (Display an). **Firmware vor 0.2.8 schaltet GP27 nicht** – mit diesem Umbau also mindestens 0.2.8 aufspielen.
+- Im Ruhemodus werden die Leitungen zur 5-V-Seite auf Low gelegt (keine schwebenden Eingänge), das Wecken prüft nach 30 ms, ob wirklich eine Taste gedrückt ist (Störimpulse wecken nicht). Das Display wird nach dem Aufwachen sicherheitshalber neu eingerichtet.
+- Konsole: `!z` sofort schlafen, `!zt<min>` Testzeit bis zum Neustart.
+
+### English
+
+- **Sleep mode on the battery:** after 5 / **10** / 20 / 30 min without keys (menu "Ruhemodus", also "never") the display, Bluetooth and the Pico go to sleep. The keyboard beeps 1 min and 30 s before and shows it, any key cancels. A letter or digit key wakes it up (restart without the start-up tune, rising tones, "Aufgewacht"); the link to the Pico64 is back after 1–2 s. Sleep right now: CTRL + C= + F7. No sleep mode on USB or on the cable.
+- **Menu "Ruhemodus-Toene":** warning, sleep and wake-up tones also sound with "Ton: Aus" and can be switched off only here, on purpose.
+- **Battery warning:** below 3.40 V a warning tone and "Akku schwach", below 3.30 V "Akku leer" and sleep mode (the DW01 protection cuts off only at about 2.4 V).
+- **Recommended modification: EN of the XL63070 to GP27 (pin 32) + 100 kΩ to GND** instead of 3V3. The firmware then switches off the whole 5 V side in the sleep mode. Measured at the battery: sleep mode **3.9 mA** (with EN on 3V3: 15.9 mA), awake 52.8 mA (display off) / 62.7 mA (display on). **Firmware before 0.2.8 does not switch GP27** – with this modification use 0.2.8 or later.
+- In the sleep mode the lines to the 5 V side are driven low (no floating inputs); waking up checks after 30 ms that a key is really pressed (spikes do not wake it). The display is set up again after waking up, to be safe.
+- Console: `!z` sleep now, `!zt<min>` test time until restart.
+
 ## Doku 2026-11-29 (Firmware unverändert v0.2.7 / firmware unchanged)
 
 ### Deutsch

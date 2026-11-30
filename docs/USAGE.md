@@ -73,7 +73,7 @@ several C64 with a Pico64 are in the room.
 2. The display shows `Koppeln: nah an C64` (coupling: close to the C64), the Pico LED flashes fast.
 3. Hold the keyboard **10–40 cm from the C64** you want – closer with the case closed.
 4. After a few seconds the display shows `Gekoppelt Pico64 03ec` (coupled), and the C64 screen shows
-   e.g. `gekoppelt 03ec c64kbp v0.2.7 akku 3.92v 80%`. The four characters after "gekoppelt" identify
+   e.g. `gekoppelt 03ec c64kbp v0.2.8 akku 3.92v 80%`. The four characters after "gekoppelt" identify
    the Pico64.
 
 From then on the distance does not matter. Also after switching off and on, the keyboard only
@@ -102,7 +102,7 @@ keyboard is connected to a computer via USB.
 The display then shows:
 
 ```
- Menue 3/15            ← entry number of total
+ Menue 3/17            ← entry number of total
  LED-Effekt            ← name of the entry
  ▶ 1 Regenbogen 1      ← current value
  Next:Punkt Prev:Wert  ← help (Next: entry, Prev: value)
@@ -137,11 +137,13 @@ display briefly shows "Gespeichert" (saved). The settings survive switching off 
 | 8 | Ton (sound) | **Ein** · Aus | all speaker sounds |
 | 9 | Startmelodie (start tune) | **Jingle** · kurz (short) | plays as a preview when changed |
 | 10 | Display aus (display off) | 10 s · **30 s** · 45 s · 1 min · 1.5 min · 2 min · 3 min · 5 min · nie (never) | switch-off time without a key press |
-| 11 | Display | keins (none) · **0.91" 128x32** · 0.96" 128x64 · 1.3" SH1106 | display type, applied when the menu closes |
-| 12 | Display drehen (turn display) | **nein** · ja | turned by 180° if the display is mounted the other way round |
-| 13 | Bluetooth | neu koppeln (couple again), shows the coupled Pico64 | Prev = couple again (section 3), the menu closes |
-| 14 | Info | firmware version | display only |
-| 15 | Ende (end) | speichern (save) | Prev = close the menu |
+| 11 | Ruhemodus (sleep mode) | nach (after) 5 min · **10 min** · 20 min · 30 min · nie (never) | on the battery: sleep after this time without keys (section 8) |
+| 12 | Ruhemodus-Toene (sleep tones) | **Ein** · Aus | warning, sleep and wake-up tones – independent of "Ton", switched off only here, on purpose |
+| 13 | Display | keins (none) · **0.91" 128x32** · 0.96" 128x64 · 1.3" SH1106 | display type, applied when the menu closes |
+| 14 | Display drehen (turn display) | **nein** · ja | turned by 180° if the display is mounted the other way round |
+| 15 | Bluetooth | neu koppeln (couple again), shows the coupled Pico64 | Prev = couple again (section 3), the menu closes |
+| 16 | Info | firmware version | display only |
+| 17 | Ende (end) | speichern (save) | Prev = close the menu |
 
 **LED strip on the battery:** a WS2812B strip draws about 1 mA per LED even when dark, much more when
 lit. For a long battery life choose "Auto" or unplug the strip.
@@ -172,9 +174,34 @@ In VICE choose the positional keymap for a German PC layout.
 
 - **Charging:** via the USB-C socket of the charger module; its LED shows the charging.
 - **Display:** bottom line, e.g. `Akku 3.81V 53%`. Fully charged is about 4.1–4.2 V.
-- **Query on the C64:** CTRL + C= + F1 types version and supply, e.g. `c64kbp v0.2.7 akku 3.92v 80%`.
+- **Query on the C64:** CTRL + C= + F1 types version and supply, e.g. `c64kbp v0.2.8 akku 3.92v 80%`.
 - **Run time** with 5000 mAh (measured): about 73 h with display, 83 h with the display off, without
   LED strip. Much less with the LED strip, see [README](../README.md#power-consumption).
+- **Battery low:** below 3.40 V the keyboard beeps twice and shows `Akku schwach` (battery low).
+  Below 3.30 V it shows `Akku leer` (battery empty) and goes to sleep. This warning always sounds,
+  also with "Ton: Aus".
+
+### Sleep mode
+
+With the display off you cannot see that the keyboard is still on. So that the battery does not run
+flat, the keyboard goes to sleep **on the battery** after a set time without keys (menu "Ruhemodus",
+default 10 minutes). Not on USB and not on the cable to the Pico64.
+
+1. **1 minute before**, it beeps three times and the display shows `Ruhemodus in 1 Minute`. **30 seconds
+   before**, once more. Any key cancels.
+2. **Going to sleep:** falling tones, then the display, Bluetooth and the 5 V for Sven's PCB are off.
+3. **Waking up:** press a **letter or digit key** (not just a very short tap). RESTORE, Prev and Next do
+   not wake it. Rising tones, the display shows `Aufgewacht` (woke up), after 1–2 seconds the link to
+   the Pico64 is back. The wake-up key itself does not go to the C64.
+
+**Sleep right now:** CTRL + C= + F7.
+
+**Current in the sleep mode** (measured): about **3.9 mA** with the recommended modification "EN on
+GP27" (see the [conversion guide](CONVERSION.md#7-power-supply)), otherwise about 16 mA. With 5000 mAh a
+forgotten keyboard lasts about 7 weeks or 2 weeks instead of 3 days.
+
+The tones (warning, going to sleep, waking up) also sound with "Ton: Aus" – otherwise the warning
+would be useless. To get rid of them, switch them off on purpose with "Ruhemodus-Toene: Aus".
 
 ## 9. Key combinations at a glance
 
@@ -184,6 +211,8 @@ In VICE choose the positional keymap for a German PC layout.
 | Prev / Next | LED effect − / + or emulator keys |
 | hold C= + CTRL while switching on | couple again |
 | CTRL + C= + F1 | type version and battery level on the C64 |
+| CTRL + C= + F7 | sleep right now (on the battery) |
+| letter / digit key | wake up from the sleep mode |
 | RESTORE + F1 / F2 / F3 / F5 / F7 / F8 | choose the USB output (USB only) |
 | hold RESTORE 1.5 s / 3 s | soft / hard reset in VICE (USB output VICE only) |
 
@@ -197,6 +226,7 @@ Shift Lock latches like on the original and acts like a held SHIFT.
 | Keys land on the computer instead of the C64 | The keyboard is on USB without a connection to the Pico64. Switch on the Pico64 or set "USB-Tastatur: Aus". |
 | The LED strip stays dark | Menu "LED-Streifen: Ein" (not "Auto" on the battery). Is GP26 wired to M2 pin 9? |
 | Prev/Next do nothing | Intended in LED mode with the strip off. In emulator mode only on USB. |
+| The keyboard does not react, display dark | Sleep mode: press a letter key. If the battery is empty, charge it. |
 | The display stays dark | Display time elapsed: press a key. Otherwise check the menu entry "Display" (type). |
 | The display is upside down | Menu "Display drehen: ja". |
 | No sound | Menu "Ton: Ein". |

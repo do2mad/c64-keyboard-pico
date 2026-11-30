@@ -17,7 +17,7 @@ for the Pico64.
  └──────────────────────────────────────────────┘  + 5 V/GND  └──────────────────────────────┘
 ```
 
-> Tested with firmware v0.2.7: Bluetooth to the Pico64, USB keyboard, display, speaker, LED strip.
+> Tested with firmware v0.2.8: Bluetooth to the Pico64, USB keyboard, display, speaker, LED strip.
 > The pin assignment comes from Sven's Eagle files Rev. 2. Still, **check every connection with a
 > multimeter (continuity) before switching on for the first time** – the tables name a part to
 > measure against.
@@ -223,7 +223,8 @@ the Pico 2 W and the charger, the wires go into the sockets M1 and M2:
 LiPo ── TP4056 + DW01 ── J3 (jumper) ── D1 1N5817 ──┐
 Cable from the Pico64 (J2 pin 3) ───── D2 1N5817 ──┼── VSYS (Pico pin 39) ── XL63070 IN   OUT 5.0 V ──> Sven's PCB (M2 pin 21)
 USB on the Pico ────────────── diode on the Pico ──┘
-                                                         XL63070 EN ── 3V3 (Pico pin 36)
+                                                         XL63070 EN ── GP27 (Pico pin 32), 100 kΩ to GND
+                                                                       (or without the sleep modification: 3V3, Pico pin 36)
 ```
 
 This is the supply of the CBM2 PCB, unchanged. New is only the XL63070 on VSYS. Instead of the
@@ -241,7 +242,7 @@ battery, check the 5 V setting (solder bridge / jumper of the module), and measu
 3 V input. Only connect it to Sven's PCB at a safe 5.0 V – too much voltage destroys the 74HC chips
 and can also damage the Pico through the pull-ups.
 
-### 5 V tolerance and power-up order: XL63070 EN to 3V3 (recommended)
+### 5 V tolerance and power-up order: XL63070 EN to GP27 (recommended)
 
 > **In short:** in operation everything is fine. This is only about the milliseconds at power-up
 > and power-down, and even then at most about 0.5 mA flow. If you have already built it without this
@@ -257,13 +258,21 @@ So that the 5 V for Sven's PCB (and thus at the pull-ups) are only there while t
 1. On many XL63070 modules **EN is tied to VIN through a 10 kΩ resistor**. **Remove** this resistor
    (or cut the trace between EN and the resistor). Otherwise VIN feeds the Pico's 3.3 V rail through
    the resistor and EN stays high while switching off.
-2. Run a wire from **EN** to **3V3(OUT) of the Pico, pin 36** (not pin 37 3V3_EN).
-3. Nothing else to bridge – with the Pico off, its 3.3 V rail pulls EN to 0 V.
+2. **Recommended (from firmware 0.2.8):** a wire from **EN** to **GP27, Pico pin 32**, and a
+   **100 kΩ resistor from EN to GND**. The firmware switches the 5 V on right at start-up and off in
+   the **sleep mode** – then the whole 5 V side is without power (sleep mode about **3.9 mA** instead
+   of 16 mA at the battery). The 100 kΩ resistor keeps EN low while the Pico starts or is in BOOTSEL
+   mode. GP27 is not 5 V tolerant, but EN only sees the Pico's 3.3 V.
+   **Note:** firmware before 0.2.8 does not switch GP27 – there are no 5 V with it.
+3. **Simpler, without switching off in the sleep mode:** a wire from **EN** to **3V3(OUT) of the Pico,
+   pin 36** (not pin 37 3V3_EN). With the Pico off, its 3.3 V rail pulls EN to 0 V. The sleep mode
+   works this way too, but the 5 V side stays on (about 16 mA).
 4. Check: without the wire the module must **not** deliver 5 V any more. With the wire the 5 V come
    as soon as the Pico runs and go off with it.
 
-Tested in Martin's keyboard: without the wire no 5 V, with the wire to pin 36 the 5 V come and go
-with the Pico.
+Tested in Martin's keyboard: first with the wire to pin 36, then changed to GP27 + 100 kΩ. Measured
+at the battery (multimeter): display on 62.7 mA, display off 52.8 mA, **sleep mode 3.9 mA** (with EN on
+pin 36: 15.9 mA).
 
 **Discharging C4 when switching off (instead of removing it):** with a double-pole changeover switch
 as on/off switch (one pole for the battery), the second pole can discharge the 5 V rail when
@@ -286,7 +295,7 @@ Without this change the current through the pull-ups (47 kΩ / 10 kΩ, at most a
 but the short moments at power-up and power-down are outside the data sheet.
 
 GPIO 26–29 (ADC pins) are not 5 V tolerant. In this conversion only pure outputs are there (LED
-strip, cable data), no lines with pull-ups. All outputs to Sven's PCB work open-collector style: low
+strip, cable data, EN of the XL63070), no lines with pull-ups. All outputs to Sven's PCB work open-collector style: low
 or high impedance, never driven high.
 
 ## 8. Cable to the Pico64
@@ -321,7 +330,7 @@ C64 and the latency is 3–5 ms.
 6. **Menu:** hold Prev + Next for 1 s. So that nothing gets typed into other windows while testing
    on the computer: "USB-Tastatur: Aus".
 7. **Coupling:** hold C= + CTRL while switching on, hold the keyboard 10–40 cm from the C64 with the
-   Pico64. It then types e.g. `gekoppelt 3f2a c64kbp v0.2.7 akku 3.92v 80%`.
+   Pico64. It then types e.g. `gekoppelt 3f2a c64kbp v0.2.8 akku 3.92v 80%`.
 
 ## 10. Pico 2 W pin assignment
 
@@ -335,7 +344,7 @@ C64 and the latency is 3–5 ms.
 | 6 | GP4 | COL4 | | 35 | ADC_VREF | – |
 | 7 | GP5 | COL5 | | 34 | GP28 | cable data (J2 pin 1) |
 | 8 | GND | | | 33 | GND | |
-| 9 | GP6 | COL6 | | 32 | GP27 | – |
+| 9 | GP6 | COL6 | | 32 | GP27 | EN of the XL63070 (recommended, 100 kΩ to GND) |
 | 10 | GP7 | COL7 | | 31 | GP26 | LED strip |
 | 11 | GP8 | ROW0 | | 30 | RUN | – |
 | 12 | GP9 | ROW1 | | 29 | GP22 | cable detect (J2 pin 2) |
