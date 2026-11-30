@@ -12,6 +12,7 @@ C64 Keyboard Pico. Neueste Version zuerst.
 - **Empfohlener Umbau: EN des XL63070 an GP27 (Pin 32) + 100 kΩ nach GND** statt an 3V3. Die Firmware schaltet damit die ganze 5-V-Seite im Ruhemodus ab. Gemessen am Akku: Ruhemodus **3,9 mA** (mit EN an 3V3: 15,9 mA), wach 52,8 mA (Display aus) / 62,7 mA (Display an). **Firmware vor 0.2.8 schaltet GP27 nicht** – mit diesem Umbau also mindestens 0.2.8 aufspielen.
 - Im Ruhemodus werden die Leitungen zur 5-V-Seite auf Low gelegt (keine schwebenden Eingänge), das Wecken prüft nach 30 ms, ob wirklich eine Taste gedrückt ist (Störimpulse wecken nicht). Das Display wird nach dem Aufwachen sicherheitshalber neu eingerichtet.
 - Konsole: `!z` sofort schlafen, `!zt<min>` Testzeit bis zum Neustart.
+- Umbauanleitung: Hinweis zum Entladewiderstand am zweiten Schalterpol – nach kurzem Aus/Ein (10–30 s) kann Shift Lock gesetzt sein.
 
 ### English
 
@@ -21,6 +22,7 @@ C64 Keyboard Pico. Neueste Version zuerst.
 - **Recommended modification: EN of the XL63070 to GP27 (pin 32) + 100 kΩ to GND** instead of 3V3. The firmware then switches off the whole 5 V side in the sleep mode. Measured at the battery: sleep mode **3.9 mA** (with EN on 3V3: 15.9 mA), awake 52.8 mA (display off) / 62.7 mA (display on). **Firmware before 0.2.8 does not switch GP27** – with this modification use 0.2.8 or later.
 - In the sleep mode the lines to the 5 V side are driven low (no floating inputs); waking up checks after 30 ms that a key is really pressed (spikes do not wake it). The display is set up again after waking up, to be safe.
 - Console: `!z` sleep now, `!zt<min>` test time until restart.
+- Conversion guide: note on the discharge resistor on the second switch pole – after a short off/on (10–30 s) Shift Lock may be set.
 
 ## Doku 2026-11-29 (Firmware unverändert v0.2.7 / firmware unchanged)
 

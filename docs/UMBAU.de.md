@@ -289,6 +289,13 @@ mehr nach. 220 Ω statt 100 Ω, weil bei Schalter „Aus“ mit USB am Pico der 
 (dann etwa 23 mA / 0,11 W). **Wichtig:** an die 5-V-Leitung, nicht an den Akku-Zweig vor der Diode D1 –
 dort entlädt er C4 nicht. So bei Martins Tastatur umgesetzt (mit C4 1000 µF).
 
+> **Beobachtung (Martin, 0.2.8):** Mit dem Entladewiderstand ist **Shift Lock gesetzt**, wenn man nach
+> dem Ausschalten schon nach 10–30 s wieder einschaltet. Nach mehr als etwa einer Minute Pause bleibt
+> es aus, ohne den Widerstand ebenfalls. Vermutlich hält der Zeitkondensator C7 (4,7 µF) des TL7705
+> nach dem schnellen Entladen noch seine Ladung, und der Einschalt-Reset des Shift-Lock-Flipflops
+> (74HC74) fällt zu kurz aus. Wer das vermeiden will, lässt den Widerstand weg und entfernt C4 oder
+> ersetzt ihn durch 100 µF.
+
 Mit EN an 3V3 und dem Entfernen oder Entladen von C4 liegt dann nie 5 V an den Pins, während der Pico
 aus ist. Ohne diese Änderung ist der Strom über die Pull-ups (47 kΩ / 10 kΩ, höchstens etwa 0,5 mA) zwar
 klein, die kurzen Momente beim Ein- und Ausschalten liegen aber außerhalb des Datenblatts.

@@ -290,6 +290,12 @@ After switching off the 5 V rail is empty after about a second, the display no l
 front of diode D1 – there it does not discharge C4. Built this way in Martin's keyboard (with C4
 1000 µF).
 
+> **Observation (Martin, 0.2.8):** with the discharge resistor, **Shift Lock is set** when the keyboard
+> is switched on again only 10–30 s after switching off. After more than about a minute it stays off,
+> and also without the resistor. Probably the timing capacitor C7 (4.7 µF) of the TL7705 still holds its
+> charge after the fast discharge, and the power-up reset of the Shift Lock flip-flop (74HC74) is too
+> short. To avoid it, leave out the resistor and remove C4 or replace it with 100 µF.
+
 With EN on 3V3 and C4 removed or discharged, there are never 5 V at the pins while the Pico is off.
 Without this change the current through the pull-ups (47 kΩ / 10 kΩ, at most about 0.5 mA) is small,
 but the short moments at power-up and power-down are outside the data sheet.
