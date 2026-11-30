@@ -62,7 +62,7 @@
 #include "board.h"
 
 #define PRODUCT     "C64 Keyboard Pico"
-#define FW_VERSION  "0.2.9-test3"
+#define FW_VERSION  "0.2.9-test4"
 #define INFO_PREFIX "c64kbp v"
 
 // The timer runs every 1 ms. The keyboard is scanned every 1 ms with the cable to the
@@ -116,6 +116,7 @@ static void status(void) {
     printf("cable to the Pico64: %s (menu Verbindung: %s, GP22: %s)\n", wire_connected() ? "in use" : "no",
            cfg.link == LINK_BT ? "Bluetooth" : cfg.link == LINK_CABLE ? "Kabel" : "Auto",
            cfg.gp22_reset ? "Shift Lock reset" : "cable detect");
+    printf("cable power: %s (VSYS %.2f V, cable from 4.15 V)\n", wire_powered() ? "yes" : "no", (double)wire_last_vsys());
     ble_link_status();
     printf("USB: %s, output %s%s\n", usb_kbd_mounted() ? "connected" : "not connected",
            usb_out_mode_name(), (ble_link_ready() || wire_connected()) ? " (paused while the C64 link is up)" : "");
