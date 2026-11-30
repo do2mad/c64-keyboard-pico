@@ -20,9 +20,10 @@
 //   !v    supply voltage
 //   !z    sleep now (dormant), !zl light sleep (for measuring), !zt<min> sleep time 1..60 (test)
 //
-// Sleep mode (on the battery only - not with USB or the cable): after SLEEP_MIN minutes without
-// keys the speaker beeps 1 min and 30 s before (also with the sound switched off) and the display
-// says so; any key cancels. Then display, radio and Pico go to sleep (2..4 mA expected instead of
+// Sleep mode (on the battery only - not with USB or the cable): after 5 / 10 / 20 / 30 min
+// without keys (menu "Ruhemodus", default 10) the speaker beeps 1 min and 30 s before (also with
+// the sound switched off; menu "Ruhemodus-Toene" switches the warning, sleep and wake-up tones
+// off on purpose) and the display says so; any key cancels. Then display, radio and Pico go to sleep (2..4 mA expected instead of
 // ~55 mA), any key wakes it up (restart, Bluetooth is back after 1..2 s). The battery: below
 // 3.40 V a warning, below 3.30 V for 10 s it goes to sleep at once (the charger module's DW01
 // would cut off only at about 2.4 V). CTRL + C= + F7 = sleep now.
@@ -61,7 +62,7 @@
 #include "board.h"
 
 #define PRODUCT     "C64 Keyboard Pico"
-#define FW_VERSION  "0.2.8-test6"
+#define FW_VERSION  "0.2.8-test7"
 #define INFO_PREFIX "c64kbp v"
 
 // The timer runs every 1 ms. The keyboard is scanned every 1 ms with the cable to the
@@ -74,10 +75,9 @@
 #define IDLE_MS       10
 #define IDLE_AFTER_MS 3000
 
-#define SLEEP_MIN_DEF 10            // minutes without keys on the battery
 #define BAT_WARN_V    3.40f
 #define BAT_EMPTY_V   3.30f
-static uint32_t sleep_min = SLEEP_MIN_DEF;
+static uint32_t sleep_min_test;      // !zt<min>: test override (not stored), 0 = menu setting
 static absolute_time_t last_use;    // last key, Prev / Next, menu
 static int  sleep_req = -1;          // -1 none, 0 light, 1 dormant: keys released first, then sleep
 static absolute_time_t sleep_at;
@@ -109,6 +109,8 @@ static const char *info_text(void) {
     return buf;
 }
 
+static uint32_t sleep_minutes(void) { return sleep_min_test ? sleep_min_test : settings_sleep_min(); }
+
 static void status(void) {
     printf(PRODUCT " v" FW_VERSION " (%lu MHz)\n", (unsigned long)(clock_get_hz(clk_sys) / 1000000));
     printf("cable to the Pico64: %s\n", wire_connected() ? "plugged in" : "no");
@@ -119,15 +121,20 @@ static void status(void) {
     printf("key log %s\n", key_log ? "on" : "off");
     if (woke) printf("last sleep: %lu false wake-ups ignored\n", (unsigned long)sleep_false_wakes());
     float bv = ui_battery_v();
-    if (bv > 0.0f)
-        printf("sleep mode after %lu min without keys, %lu s left\n", (unsigned long)sleep_min,
-               (unsigned long)((int64_t)sleep_min * 60 - absolute_time_diff_us(last_use, get_absolute_time()) / 1000000));
+    uint32_t sm = sleep_minutes();
+    if (!sm)
+        printf("sleep mode: never (menu)\n");
+    else if (bv > 0.0f)
+        printf("sleep mode after %lu min without keys, %ld s left\n", (unsigned long)sm,
+               (long)((int64_t)sm * 60 - absolute_time_diff_us(last_use, get_absolute_time()) / 1000000));
     else
-        printf("sleep mode after %lu min without keys - not now (USB / cable)\n", (unsigned long)sleep_min);
+        printf("sleep mode after %lu min without keys - not now (USB / cable)\n", (unsigned long)sm);
 }
 
 // sleep mode: warnings, battery check, going to sleep (called every scan)
 static void sleep_check(bool used) {
+    uint32_t sleep_min = sleep_minutes();
+    bool tones = !cfg.sleep_tones_off;
     static bool warned60, warned30, warned_bat;
     static int low_count;
     static absolute_time_t bat_check;
@@ -138,20 +145,20 @@ static void sleep_check(bool used) {
         if (time_reached(sleep_at)) sleep_now(sleep_req == 1);
         return;
     }
-    if (used || bv == 0.0f) {                      // keys, or USB / cable: no sleep
+    if (used || bv == 0.0f || sleep_min == 0) {    // keys, USB / cable or "never": no sleep
         last_use = now;
         warned60 = warned30 = false;
     }
     int64_t left_s = (int64_t)sleep_min * 60 - absolute_time_diff_us(last_use, now) / 1000000;
     if (left_s <= 60 && !warned60) {
         warned60 = true;
-        for (int i = 0; i < 3; i++) { board_tone_always(2500, 80); board_tone_always(0, 80); }
+        for (int i = 0; tones && i < 3; i++) { board_tone_always(2500, 80); board_tone_always(0, 80); }
         ui_message("Ruhemodus", "in 1 Minute");
         printf("sleep mode in 1 min - press a key to stay awake\n");
     }
     if (left_s <= 30 && !warned30) {
         warned30 = true;
-        for (int i = 0; i < 3; i++) { board_tone_always(2500, 80); board_tone_always(0, 80); }
+        for (int i = 0; tones && i < 3; i++) { board_tone_always(2500, 80); board_tone_always(0, 80); }
         ui_message("Ruhemodus", "in 30 Sekunden");
     }
     if (left_s <= 0) { sleep_req = 1; sleep_at = make_timeout_time_ms(300); printf("sleep mode: no keys\n"); }
@@ -191,8 +198,9 @@ static void console(void) {
                 sleep_at = make_timeout_time_ms(300);
             } else if (!strncmp(line, "!zt", 3)) {
                 int m = atoi(line + 3);
-                if (m >= 1 && m <= 60) sleep_min = (uint32_t)m;
-                printf("sleep after %lu min without keys (on the battery)\n", (unsigned long)sleep_min);
+                sleep_min_test = (m >= 1 && m <= 60) ? (uint32_t)m : 0;
+                printf("sleep after %lu min without keys (on the battery)%s\n", (unsigned long)sleep_minutes(),
+                       sleep_min_test ? " - test, until restart" : " - menu setting");
                 last_use = get_absolute_time();
             }
             else if (!usb_out_command(line, line_len))

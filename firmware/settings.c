@@ -39,7 +39,7 @@ void settings_load(void) {
     if (s.btn_func >= BTN_COUNT || s.led_strip >= ONOFF_COUNT || s.led_mode < 1 || s.led_mode > LED_MODES ||
         s.led_bright > 4 || s.led_count < 1 || s.led_count > LED_COUNT_MAX || s.oled >= OLED_COUNT ||
         s.oled_dim >= DIM_COUNT || s.start_tune > 1 ||
-        s.usb_kbd_off > 1) return;
+        s.usb_kbd_off > 1 || s.sleep_sel > SLEEP_COUNT || s.sleep_tones_off > 1) return;
     cfg = s;
 }
 
@@ -55,4 +55,9 @@ uint8_t settings_bright(void) { return (uint8_t)(8u << cfg.led_bright); }
 uint32_t settings_dim_ms(void) {
     static const uint32_t ms[DIM_COUNT] = { 10000, 30000, 45000, 60000, 90000, 120000, 180000, 300000, 0 };
     return ms[cfg.oled_dim];
+}
+
+uint32_t settings_sleep_min(void) {
+    static const uint8_t min[SLEEP_COUNT] = { 5, 10, 20, 30, 0 };
+    return cfg.sleep_sel ? min[cfg.sleep_sel - 1] : 10;
 }

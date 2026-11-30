@@ -12,6 +12,7 @@ enum { OLED_NONE = 0, OLED_091, OLED_096, OLED_130, OLED_COUNT };
 #define LED_MODES      9        // 1..9 (see ledstrip.c)
 #define LED_COUNT_MAX  60
 #define DIM_COUNT      9        // display off after 10 s, 30 s, 45 s, 1, 1.5, 2, 3, 5 min, never
+#define SLEEP_COUNT    5        // sleep mode after 5, 10, 20, 30 min, never
 
 typedef struct {
     uint8_t magic;              // SETTINGS_MAGIC
@@ -26,7 +27,9 @@ typedef struct {
     uint8_t oled_dim;           // 0..DIM_COUNT-1
     uint8_t start_tune;         // 0 jingle (like the original firmware), 1 short chime
     uint8_t usb_kbd_off;        // 0 = USB keyboard on (default), 1 = only the USB console
-    uint8_t reserved[4];
+    uint8_t sleep_sel;          // sleep mode: 1..SLEEP_COUNT (5, 10, 20, 30 min, never), 0 = default 10 min
+    uint8_t sleep_tones_off;    // 0 = warning, sleep and wake-up tones on (default), 1 = off
+    uint8_t reserved[2];
 } settings_t;
 
 extern settings_t cfg;
@@ -35,5 +38,6 @@ void settings_load(void);       // after the Bluetooth stack is up (uses its fla
 void settings_save(void);
 uint8_t settings_bright(void);  // 8..128
 uint32_t settings_dim_ms(void); // 0 = never
+uint32_t settings_sleep_min(void); // sleep mode after minutes, 0 = never
 
 #endif

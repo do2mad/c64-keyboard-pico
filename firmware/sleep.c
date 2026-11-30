@@ -34,6 +34,7 @@
 #include "hardware/structs/io_bank0.h"
 #include "oled.h"
 #include "board.h"
+#include "settings.h"
 
 #define WAKE_MAGIC   0x534C5050u          // "SLPP"
 #define WAKE_SCRATCH 1
@@ -71,9 +72,11 @@ static void restart(void) {
 
 void sleep_now(bool dormant) {
     printf("sleep mode (%s) - any key wakes up\n", dormant ? "dormant" : "light");
-    board_tone_now(1200, 120);
-    board_tone_now(800, 120);
-    board_tone_now(500, 250);
+    if (!cfg.sleep_tones_off) {           // falling tones (menu "Ruhemodus-Toene")
+        board_tone_now(1200, 120);
+        board_tone_now(800, 120);
+        board_tone_now(500, 250);
+    }
     oled_power(false);
 
     // all columns low; wait (max. 2 s) until the keys are released (e.g. CTRL + C= + F7),

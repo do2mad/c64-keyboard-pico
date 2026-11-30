@@ -109,11 +109,11 @@ static void apply_display(void) {
 // menu entries
 
 enum { M_BTN, M_LED, M_EFFECT, M_BRIGHT, M_COUNT, M_USBKBD, M_USB, M_SOUND, M_TUNE, M_DIM,
-       M_OLED, M_FLIP, M_BT, M_INFO, M_END, M_ITEMS };
+       M_SLEEP, M_SLEEPTONE, M_OLED, M_FLIP, M_BT, M_INFO, M_END, M_ITEMS };
 
 static const char *const item_name[M_ITEMS] = {
     "Prev/Next", "LED-Streifen", "LED-Effekt", "LED-Helligkeit", "LED-Anzahl", "USB-Tastatur", "USB-Ausgabe",
-    "Ton", "Startmelodie", "Display aus", "Display", "Display drehen", "Bluetooth", "Info", "Ende",
+    "Ton", "Startmelodie", "Display aus", "Ruhemodus", "Ruhemodus-Toene", "Display", "Display drehen", "Bluetooth", "Info", "Ende",
 };
 
 static const char *const onoff_name[ONOFF_COUNT] = { "Aus", "Ein", "Auto" };
@@ -121,6 +121,8 @@ static const char *const oled_name[OLED_COUNT] = { "keins", "0,91\" 128x32", "0,
 static const char *const dim_name[DIM_COUNT] = {
     "nach 10 s", "nach 30 s", "nach 45 s", "nach 1 min", "nach 1,5 min", "nach 2 min", "nach 3 min", "nach 5 min", "nie",
 };
+
+static const char *const sleep_name[SLEEP_COUNT] = { "nach 5 min", "nach 10 min", "nach 20 min", "nach 30 min", "nie" };
 
 static const char *item_value(int i) {
     static char buf[24];
@@ -135,6 +137,8 @@ static const char *item_value(int i) {
     case M_SOUND:  return cfg.sound ? "Ein" : "Aus";
     case M_TUNE:   return cfg.start_tune ? "kurz" : "Jingle";
     case M_DIM:    return dim_name[cfg.oled_dim];
+    case M_SLEEP:  return sleep_name[(cfg.sleep_sel ? cfg.sleep_sel : 2) - 1];
+    case M_SLEEPTONE: return cfg.sleep_tones_off ? "Aus" : "Ein";
     case M_OLED:   return oled_name[cfg.oled];
     case M_FLIP:   return cfg.oled_flip ? "ja" : "nein";
     case M_BT:
@@ -167,6 +171,11 @@ static void item_change(int i, int dir) {
     case M_SOUND:  cfg.sound = !cfg.sound; break;
     case M_TUNE:   cfg.start_tune = !cfg.start_tune; board_start_sound(); break;   // play it as a preview
     case M_DIM:    cfg.oled_dim = wrap(cfg.oled_dim + dir, 0, DIM_COUNT - 1); break;
+    case M_SLEEP:  cfg.sleep_sel = wrap((cfg.sleep_sel ? cfg.sleep_sel : 2) + dir, 1, SLEEP_COUNT); break;
+    case M_SLEEPTONE:
+        cfg.sleep_tones_off = !cfg.sleep_tones_off;
+        if (!cfg.sleep_tones_off) { board_tone_always(500, 80); board_tone_always(800, 80); board_tone_always(1200, 120); }
+        break;
     case M_OLED:   cfg.oled = wrap(cfg.oled + dir, 0, OLED_COUNT - 1); break;   // applied when closing
     case M_FLIP:   cfg.oled_flip = !cfg.oled_flip; apply_display(); break;
     case M_BT:     ble_link_pair_new(); menu_close(); message("Koppeln", "nah an den C64"); return;
@@ -306,8 +315,12 @@ void ui_init(const char *version, bool quiet) {
     last_activity = get_absolute_time();
     supply_at = make_timeout_time_ms(SUPPLY_EVERY_MS);
     redraw_at = get_absolute_time();
-    if (quiet) message("Aufgewacht", NULL);
-    else board_start_sound();
+    if (quiet) {                          // woke up from the sleep mode: rising tones instead of the jingle
+        message("Aufgewacht", NULL);
+        if (!cfg.sleep_tones_off) {
+            board_tone_always(500, 100); board_tone_always(800, 100); board_tone_always(1200, 160);
+        }
+    } else board_start_sound();
 }
 
 bool ui_menu_open(void) { return menu; }
