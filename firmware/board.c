@@ -58,8 +58,17 @@ static void speaker(uint16_t freq) {
     pwm_set_enabled(slice, true);
 }
 
+void board_tone_now(uint16_t freq, uint16_t ms) {
+    speaker(freq);
+    sleep_ms(ms);
+    speaker(0);
+}
+
 void board_tone(uint16_t freq, uint16_t ms) {
-    if (!cfg.sound) return;
+    if (cfg.sound) board_tone_always(freq, ms);
+}
+
+void board_tone_always(uint16_t freq, uint16_t ms) {
     int next = (q_tail + 1) % TONES;
     if (next == q_head) return;                 // full
     queue[q_tail] = (tone_t){ freq, ms };

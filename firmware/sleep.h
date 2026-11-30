@@ -1,0 +1,15 @@
+// C64 Keyboard Pico – sleep mode on the battery
+// Copyright (c) 2026 Martin Oswald (1MHz.de) - SPDX-License-Identifier: MIT
+#ifndef C64KBP_SLEEP_H
+#define C64KBP_SLEEP_H
+
+#include <stdbool.h>
+
+/** At start-up: true (once) if this start is the wake-up from the sleep mode. */
+bool sleep_woke_up(void);
+/** Sleep now: display, LEDs, speaker and radio off, the Pico sleeps until a key is pressed,
+ *  then it restarts (the wake-up key does not go to the C64). Does not return.
+ *  dormant = deepest sleep (crystal stopped), otherwise light sleep (12 MHz, WFI). */
+void sleep_now(bool dormant);
+
+#endif

@@ -6,7 +6,11 @@
 #include <stdbool.h>
 #include "kb.h"
 
-void ui_init(const char *version);      // after settings_load()
+void ui_init(const char *version, bool quiet);   // after settings_load(); quiet = no start-up tune
+/** Message on the display (display on), shown for a few seconds. */
+void ui_message(const char *a, const char *b);
+/** Battery voltage in volts, 0 when powered by USB or the cable (measured every few s). */
+float ui_battery_v(void);
 /** Every 1 ms with the debounced keyboard state. Returns true while the keys must not go
  *  to the C64 / computer - since v0.2.6 never (the menu is worked with Prev / Next only). */
 bool ui_tick(const kb_state_t *keys);

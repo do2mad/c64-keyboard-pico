@@ -18,6 +18,14 @@
 //   !r    Bluetooth: disconnect and search again
 //   !u    USB keyboard output, !u0..!u5 choose it (see usb_out.c)
 //   !v    supply voltage
+//   !z    sleep now (dormant), !zl light sleep (for measuring), !zt<min> sleep time 1..60 (test)
+//
+// Sleep mode (on the battery only - not with USB or the cable): after SLEEP_MIN minutes without
+// keys the speaker beeps 1 min and 30 s before (also with the sound switched off) and the display
+// says so; any key cancels. Then display, radio and Pico go to sleep (2..4 mA expected instead of
+// ~55 mA), any key wakes it up (restart, Bluetooth is back after 1..2 s). The battery: below
+// 3.40 V a warning, below 3.30 V for 10 s it goes to sleep at once (the charger module's DW01
+// would cut off only at about 2.4 V). CTRL + C= + F7 = sleep now.
 //
 // CTRL + C= + F1 types firmware version and supply voltage, e.g. "c64kbp v0.2.0 akku 3.92v 80%".
 //
@@ -32,6 +40,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <ctype.h>
+#include <stdlib.h>
 
 #include "pico/stdlib.h"
 #include "pico/cyw43_arch.h"
@@ -48,9 +57,11 @@
 #include "wire.h"
 #include "settings.h"
 #include "ui.h"
+#include "sleep.h"
+#include "board.h"
 
 #define PRODUCT     "C64 Keyboard Pico"
-#define FW_VERSION  "0.2.7"
+#define FW_VERSION  "0.2.8-test1"
 #define INFO_PREFIX "c64kbp v"
 
 // The timer runs every 1 ms. The keyboard is scanned every 1 ms with the cable to the
@@ -62,6 +73,15 @@
 #define ACTIVE_MS     4
 #define IDLE_MS       10
 #define IDLE_AFTER_MS 3000
+
+#define SLEEP_MIN_DEF 10            // minutes without keys on the battery
+#define BAT_WARN_V    3.40f
+#define BAT_EMPTY_V   3.30f
+static uint32_t sleep_min = SLEEP_MIN_DEF;
+static absolute_time_t last_use;    // last key, Prev / Next, menu
+static int  sleep_req = -1;          // -1 none, 0 light, 1 dormant: keys released first, then sleep
+static absolute_time_t sleep_at;
+static bool woke;
 
 static btstack_timer_source_t tick, led_timer;
 static bool key_log = true;
@@ -97,6 +117,61 @@ static void status(void) {
            usb_out_mode_name(), (ble_link_ready() || wire_connected()) ? " (paused while the C64 link is up)" : "");
     printf("supply: %s\n", battery_text(wire_connected()));
     printf("key log %s\n", key_log ? "on" : "off");
+    float bv = ui_battery_v();
+    if (bv > 0.0f)
+        printf("sleep mode after %lu min without keys, %lu s left\n", (unsigned long)sleep_min,
+               (unsigned long)((int64_t)sleep_min * 60 - absolute_time_diff_us(last_use, get_absolute_time()) / 1000000));
+    else
+        printf("sleep mode after %lu min without keys - not now (USB / cable)\n", (unsigned long)sleep_min);
+}
+
+// sleep mode: warnings, battery check, going to sleep (called every scan)
+static void sleep_check(bool used) {
+    static bool warned60, warned30, warned_bat;
+    static int low_count;
+    static absolute_time_t bat_check;
+    absolute_time_t now = get_absolute_time();
+    float bv = ui_battery_v();
+
+    if (sleep_req >= 0) {
+        if (time_reached(sleep_at)) sleep_now(sleep_req == 1);
+        return;
+    }
+    if (used || bv == 0.0f) {                      // keys, or USB / cable: no sleep
+        last_use = now;
+        warned60 = warned30 = false;
+    }
+    int64_t left_s = (int64_t)sleep_min * 60 - absolute_time_diff_us(last_use, now) / 1000000;
+    if (left_s <= 60 && !warned60) {
+        warned60 = true;
+        for (int i = 0; i < 3; i++) { board_tone_always(2500, 80); board_tone_always(0, 80); }
+        ui_message("Ruhemodus", "in 1 Minute");
+        printf("sleep mode in 1 min - press a key to stay awake\n");
+    }
+    if (left_s <= 30 && !warned30) {
+        warned30 = true;
+        for (int i = 0; i < 3; i++) { board_tone_always(2500, 80); board_tone_always(0, 80); }
+        ui_message("Ruhemodus", "in 30 Sekunden");
+    }
+    if (left_s <= 0) { sleep_req = 1; sleep_at = make_timeout_time_ms(300); printf("sleep mode: no keys\n"); }
+
+    if (time_reached(bat_check)) {                 // battery, once per second
+        bat_check = make_timeout_time_ms(1000);
+        if (bv > 0.0f && bv < BAT_WARN_V && !warned_bat) {
+            warned_bat = true;
+            board_tone_always(1000, 200); board_tone_always(0, 100); board_tone_always(1000, 200);
+            ui_message("Akku schwach", "bitte laden");
+            printf("battery low (%.2f V)\n", (double)bv);
+        }
+        if (bv == 0.0f || bv > BAT_WARN_V + 0.05f) warned_bat = false;
+        low_count = (bv > 0.0f && bv < BAT_EMPTY_V) ? low_count + 1 : 0;
+        if (low_count == 10) {
+            ui_message("Akku leer", "Ruhemodus");
+            printf("battery empty (%.2f V) - sleep mode\n", (double)bv);
+            sleep_req = 1;
+            sleep_at = make_timeout_time_ms(2000);
+        }
+    }
 }
 
 static void console(void) {
@@ -110,8 +185,17 @@ static void console(void) {
             else if (!strcmp(line, "!s")) status();
             else if (!strcmp(line, "!r")) ble_link_reconnect();
             else if (!strcmp(line, "!v")) printf("supply: %s\n", battery_text(wire_connected()));
+            else if (!strcmp(line, "!z") || !strcmp(line, "!zl")) {
+                sleep_req = line[2] ? 0 : 1;
+                sleep_at = make_timeout_time_ms(300);
+            } else if (!strncmp(line, "!zt", 3)) {
+                int m = atoi(line + 3);
+                if (m >= 1 && m <= 60) sleep_min = (uint32_t)m;
+                printf("sleep after %lu min without keys (on the battery)\n", (unsigned long)sleep_min);
+                last_use = get_absolute_time();
+            }
             else if (!usb_out_command(line, line_len))
-                printf("commands: d (key log), !s (status), !r (Bluetooth search again), !v (voltage), !u / !u0..!u5 (USB output)\n");
+                printf("commands: d (key log), !s (status), !r (Bluetooth search again), !v (voltage), !u / !u0..!u5 (USB output), !z / !zl / !zt<min> (sleep)\n");
             line_len = 0;
         } else if ((c == 8 || c == 127) && line_len > 0) {
             line_len--;
@@ -131,7 +215,8 @@ static void tick_body(void) {
     if (!started) {                          // settings need the flash store of BTstack
         settings_load();
         usb_out_init();
-        ui_init(FW_VERSION);
+        ui_init(FW_VERSION, woke);
+        last_use = get_absolute_time();
         started = true;
     }
 
@@ -171,7 +256,18 @@ static void tick_body(void) {
             if (f1 && !prev_f1 && kb_held(&s, C_CTRL) && kb_held(&s, C_CMDR) &&
                 macro_start(info_text()) && key_log) printf("macro: info\n");
             prev_f1 = f1;
+            // CTRL + C= + F7: sleep now
+            static bool prev_f7;
+            bool f7 = kb_held(&s, C_F7);
+            if (f7 && !prev_f7 && kb_held(&s, C_CTRL) && kb_held(&s, C_CMDR) && sleep_req < 0) {
+                sleep_req = 1;
+                sleep_at = make_timeout_time_ms(300);
+                printf("sleep mode: CTRL + C= + F7\n");
+            }
+            prev_f7 = f7;
         }
+        sleep_check(changed || c64_held_count() > 0 || macro_busy() || ui_menu_open() ||
+                    board_prev() || board_next());
         // newly coupled: type "gekoppelt <address> <version> <supply>" on that C64 (after 0.8 s)
         static bool coupled_msg;
         static absolute_time_t coupled_at;
@@ -183,7 +279,7 @@ static void tick_body(void) {
         }
         if (macro_busy()) macro_tick(&s);
         if (changed && key_log && !macro_busy()) log_keys(&s);
-        if (hold) memset(&s, 0, sizeof(s));   // menu open: nothing goes out
+        if (hold || sleep_req >= 0) memset(&s, 0, sizeof(s));   // menu open / going to sleep: nothing goes out
         if (memcmp(&s, &last_out, sizeof(s)) != 0) {
             last_out = s;
             ble_link_send(&s);
@@ -223,6 +319,7 @@ static bool startup_pair_keys(void) {
 }
 
 int main(void) {
+    woke = sleep_woke_up();
     c64_scan_init();
     wire_init();
     bool pair_new = startup_pair_keys();

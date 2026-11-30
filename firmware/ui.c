@@ -46,12 +46,14 @@ static const char *fw_version;
 
 static char supply[24];
 static bool ext_power = true;       // USB or cable: the LED strip may light ("Auto")
+static float bat_v;                 // battery voltage, 0 = USB / cable
 
 static void measure_supply(void) {
     bool usb;
     float vsys = battery_vsys(&usb);
     bool cable = wire_connected();
     ext_power = usb || cable;
+    bat_v = ext_power ? 0.0f : vsys + BATTERY_DIODE_DROP;
     int mv;
     if (usb) {
         mv = (int)(vsys * 1000.0f + 0.5f);
@@ -67,6 +69,7 @@ static void measure_supply(void) {
 }
 
 const char *ui_supply_text(void) { return supply; }
+float ui_battery_v(void) { return bat_v; }
 
 // ---------------------------------------------------------------------------
 // display state
@@ -91,6 +94,8 @@ static void message(const char *a, const char *b) {
     redraw_at = get_absolute_time();
     ui_wake();
 }
+
+void ui_message(const char *a, const char *b) { message(a, b); }
 
 static void apply_display(void) {
     if (applied_oled != OLED_NONE && oled_present()) oled_power(false);
@@ -289,7 +294,7 @@ static void draw(void) {
 
 // ---------------------------------------------------------------------------
 
-void ui_init(const char *version) {
+void ui_init(const char *version, bool quiet) {
     fw_version = version;
     board_init();
     ledstrip_init();
@@ -301,7 +306,8 @@ void ui_init(const char *version) {
     last_activity = get_absolute_time();
     supply_at = make_timeout_time_ms(SUPPLY_EVERY_MS);
     redraw_at = get_absolute_time();
-    board_start_sound();
+    if (quiet) message("Aufgewacht", NULL);
+    else board_start_sound();
 }
 
 bool ui_menu_open(void) { return menu; }

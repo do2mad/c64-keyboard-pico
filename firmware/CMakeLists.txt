@@ -23,6 +23,7 @@ add_executable(c64_keyboard_pico
     ledstrip.c
     oled.c
     ui.c
+    sleep.c
 )
 
 pico_generate_pio_header(c64_keyboard_pico ${CMAKE_CURRENT_LIST_DIR}/ws2812.pio)
@@ -40,6 +41,8 @@ target_link_libraries(c64_keyboard_pico
     hardware_pio
     hardware_pwm
     hardware_adc
+    hardware_pll
+    hardware_xosc
     pico_btstack_ble
     pico_btstack_cyw43
     pico_cyw43_arch_none
