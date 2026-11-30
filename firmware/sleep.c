@@ -83,11 +83,14 @@ void sleep_now(bool dormant) {
     for (int i = 0; i < 200 && (gpio_get_all() & rows) != rows; i++) sleep_ms(10);
     sleep_ms(30);                         // let USB send the last text
 
-    // 5 V off; lines to the 5 V side without pulls / low, so nothing feeds it
+    // 5 V off. The lines to the 5 V side (pull-ups there) are driven low: as open inputs they
+    // would float half way once the 5 V side has dropped, and a CMOS input at about 1 V draws
+    // cross current (test4: +1.3 mA after 1..2 s). Low also pulls the 5 V side down to 0 V.
     static const uint8_t to_5v[] = { 16, 17, 18, 19, 20, 21, 28 };   // RESTORE, Prev, Next, speaker, SDA, SCL, cable TX
-    for (uint i = 0; i < count_of(to_5v); i++) { gpio_init(to_5v[i]); gpio_disable_pulls(to_5v[i]); }
-    gpio_set_dir(19, GPIO_OUT); gpio_put(19, 0);
-    gpio_set_dir(28, GPIO_OUT); gpio_put(28, 0);
+    for (uint i = 0; i < count_of(to_5v); i++) {
+        gpio_init(to_5v[i]); gpio_disable_pulls(to_5v[i]);
+        gpio_put(to_5v[i], 0); gpio_set_dir(to_5v[i], GPIO_OUT);
+    }
     gpio_put(GP_5V_EN, 0);
     // rows low (outputs), columns inputs with pull-up
     for (uint g = GP_ROW0; g < GP_ROW0 + 8; g++) { gpio_disable_pulls(g); gpio_put(g, 0); gpio_set_dir(g, GPIO_OUT); }
