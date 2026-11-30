@@ -221,8 +221,7 @@ static void menu_close(void) {
 
 static const char *link_text(bool *big) {
     *big = true;
-    if (wire_connected())  return "Kabel";
-    if (ble_link_ready())  return "Pico64";
+    if (wire_connected() || ble_link_ready()) return "Pico64";   // the second line tells cable / Bluetooth
     if (usb_kbd_mounted()) return "USB";
     *big = false;
     if (ble_link_pairing()) return "Koppeln: nah an C64";
@@ -238,7 +237,7 @@ static void draw_home(void) {
         if (cfg.usb_kbd_off) snprintf(line, sizeof(line), "USB-Tastatur aus");
         else                 snprintf(line, sizeof(line), "Ausgabe %s", usb_out_mode_short(usb_out_mode()));
     }
-    else if (wire_connected())        snprintf(line, sizeof(line), "zum Pico64");
+    else if (wire_connected())        snprintf(line, sizeof(line), "Kabelverbindung");
     else if (ble_link_ready())        snprintf(line, sizeof(line), "Bluetooth %s", ble_link_partner_short());
     else if (ble_link_pairing())      snprintf(line, sizeof(line), "10-40 cm halten");
     else                              snprintf(line, sizeof(line), "Prev+Next = Menue");
