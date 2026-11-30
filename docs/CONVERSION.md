@@ -17,7 +17,7 @@ for the Pico64.
  └──────────────────────────────────────────────┘  + 5 V/GND  └──────────────────────────────┘
 ```
 
-> Tested with firmware v0.2.9: Bluetooth to the Pico64, USB keyboard, display, speaker, LED strip.
+> Tested with firmware v0.2.10: Bluetooth to the Pico64, USB keyboard, display, speaker, LED strip.
 > The pin assignment comes from Sven's Eagle files Rev. 2. Still, **check every connection with a
 > multimeter (continuity) before switching on for the first time** – the tables name a part to
 > measure against.
@@ -301,7 +301,9 @@ keyboard).
 `!C64RES`. Switched on again after a short break, its timing capacitor C7 is still charged, the reset
 is too short and Shift Lock is set. So from firmware 0.2.9 the Pico pulls `!C64RES` low for 20 ms
 through GP22 right after switching on the 5 V – Shift Lock is always off afterwards (also after
-waking up from the sleep mode). Idea by Sven Petersen. If pin 2 went to the Pico64, `!C64RES` would
+waking up from the sleep mode). Idea by Sven Petersen. On the cable the 5 V side comes up more slowly
+after a longer break and the flip-flop may still flip afterwards – so from 0.2.10 the firmware checks
+for 3 s and sends more pulses while Shift Lock is set (the LED lights up briefly at most). If pin 2 went to the Pico64, `!C64RES` would
 be tied to GND there and Shift Lock would not work any more.
 
 **Cable or battery is chosen in the menu "Betrieb"** (Kabel / Akku (Bluetooth)) – the cable is not
@@ -325,7 +327,7 @@ keyboard is powered by the C64 and the latency is 3–5 ms.
 6. **Menu:** hold Prev + Next for 1 s. So that nothing gets typed into other windows while testing
    on the computer: "USB-Tastatur: Aus".
 7. **Coupling:** hold C= + CTRL while switching on, hold the keyboard 10–40 cm from the C64 with the
-   Pico64. It then types e.g. `gekoppelt 3f2a c64kbp v0.2.9 akku 3.92v 80%`.
+   Pico64. It then types e.g. `gekoppelt 3f2a c64kbp v0.2.10 akku 3.92v 80%`.
 
 ## 10. Pico 2 W pin assignment
 

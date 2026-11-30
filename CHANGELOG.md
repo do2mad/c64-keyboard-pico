@@ -2,6 +2,16 @@
 
 C64 Keyboard Pico. Neueste Version zuerst.
 
+## v0.2.10 – 2026-11-30
+
+### Deutsch
+
+- **Shift Lock am Kabel:** Nach längerer Pause kommt die 5-V-Seite mit der C64-Versorgung langsamer hoch, und das Shift-Lock-Flipflop konnte nach dem ersten Reset-Impuls noch kippen. Die Firmware prüft jetzt 3 s lang nach dem Start nach und schickt bei gesetztem Shift Lock weitere Impulse (alle 300 ms, höchstens 5). Die LED leuchtet dann höchstens kurz auf.
+
+### English
+
+- **Shift Lock on the cable:** after a longer break the 5 V side comes up more slowly with the C64's supply, and the Shift Lock flip-flop could still flip after the first reset pulse. The firmware now checks for 3 s after the start and sends more pulses while Shift Lock is set (every 300 ms, at most 5). The LED then lights up briefly at most.
+
 ## v0.2.9 – 2026-11-30
 
 ### Deutsch
