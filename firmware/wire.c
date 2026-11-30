@@ -20,9 +20,11 @@
 //     seen this way - then choose "Kabel" in the menu.
 //
 // GP22 as Shift Lock reset (menu "GP22": since 0.2.9, wire GP22 to M2 pin 11 = !C64RES and cut
-// it from J2-2): after the start GP22 pulls !C64RES low for 20 ms - this clears the Shift Lock
-// flip-flop (74HC74 CLR) even if the reset of the TL7705 was too short (its C7 still charged
-// after a short off / on). Open drain: only low or input, never driven high.
+// it from J2-2): right at the start (wire_reset_pulse(), before the settings are loaded - they
+// need the Bluetooth store, about 1 s later) GP22 pulls !C64RES low for 20 ms. This clears the
+// Shift Lock flip-flop (74HC74 CLR) even if the reset of the TL7705 was too short (its C7 still
+// charged after a short off / on). The pulse is always sent: with GP22 still on J2-2 it does no
+// harm (that line is open or GND in the Pico64). Open drain: only low or input, never high.
 
 #include "wire.h"
 
@@ -51,6 +53,15 @@ static uint32_t detect_count;
 static int power_count;
 static bool gp22_reset;          // GP22 is the reset line, not the detect line
 
+void wire_reset_pulse(void) {
+    gpio_init(PIN_DETECT);
+    gpio_disable_pulls(PIN_DETECT);
+    gpio_put(PIN_DETECT, 0);
+    gpio_set_dir(PIN_DETECT, GPIO_OUT);
+    sleep_ms(RESET_MS);
+    gpio_set_dir(PIN_DETECT, GPIO_IN);
+}
+
 void wire_init(void) {
     gpio_init(PIN_DETECT);
     gpio_set_dir(PIN_DETECT, GPIO_IN);
@@ -63,11 +74,8 @@ void wire_apply_settings(bool start) {
     bool r = cfg.gp22_reset != 0;
     if (r) {
         gpio_disable_pulls(PIN_DETECT);           // !C64RES has its 10k pull-up to 5 V
-        if (start || !gp22_reset) {
-            gpio_put(PIN_DETECT, 0);
-            gpio_set_dir(PIN_DETECT, GPIO_OUT);   // reset pulse: Shift Lock off
-            sleep_ms(RESET_MS);
-            gpio_set_dir(PIN_DETECT, GPIO_IN);
+        if (!start && !gp22_reset) {              // just switched in the menu: one pulse to try
+            wire_reset_pulse();
             printf("GP22: Shift Lock reset pulse (!C64RES)\n");
         }
         pin_plugged = false;
