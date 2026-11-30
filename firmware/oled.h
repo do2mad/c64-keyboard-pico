@@ -12,6 +12,7 @@ bool oled_present(void);
 int  oled_height(void);                 // 32 or 64 (0 = none)
 void oled_power(bool on);               // display on / off (off: < 10 uA)
 bool oled_is_on(void);
+bool oled_refresh(void);               // send the set-up again while on (after a restart of the module)
 
 void oled_clear(void);
 /** Text at pixel column x, text line y (8 pixel steps), scale 1 or 2. UTF-8: ä ö ü ß

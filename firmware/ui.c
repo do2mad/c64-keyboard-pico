@@ -469,6 +469,13 @@ bool ui_tick(const kb_state_t *k) {
 
     // display off after a while without keys
     uint32_t dim = settings_dim_ms();
+    // display set-up sent again every 3 s while on (the module restarts on a 5 V dip)
+    static absolute_time_t refresh_at;
+    if (time_reached(refresh_at)) {
+        refresh_at = make_timeout_time_ms(3000);
+        if (oled_is_on() && oled_refresh()) redraw_at = get_absolute_time();
+    }
+
     // display off after the set time - only on the battery: with USB or the cable it stays on
     if (ext_power) {
         if (oled_present() && !oled_is_on()) oled_power(true);

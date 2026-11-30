@@ -41,24 +41,17 @@ static bool cmd(const uint8_t *c, size_t n) {
 
 static bool cmd1(uint8_t c) { return cmd(&c, 1); }
 
-bool oled_init(uint8_t type, bool flip) {
-    present = false;
-    pages = 0;
-    if (type == OLED_NONE) return false;
-    i2c_init(I2C, 400000);
-    gpio_set_function(GP_SDA, GPIO_FUNC_I2C);
-    gpio_set_function(GP_SCL, GPIO_FUNC_I2C);
-    gpio_disable_pulls(GP_SDA);     // pull-ups on the PCB
-    gpio_disable_pulls(GP_SCL);
+static uint8_t saved_type;
+static bool    saved_flip;
 
+// Set-up commands (without display off / on) - also sent again by oled_refresh().
+static bool setup(uint8_t type, bool flip) {
     bool h32 = type == OLED_091;
     bool sh = type == OLED_130;
     pages = h32 ? 4 : 8;
     col_offset = sh ? 2 : 0;
     uint8_t seg = flip ? 0xA0 : 0xA1, com = flip ? 0xC0 : 0xC8;
-
-    bool ok = cmd1(0xAE);                                       // display off
-    if (!ok) { pages = 0; return false; }
+    bool ok = true;
     if (sh) {
         static const uint8_t init_sh[] = { 0xD5, 0x80, 0xA8, 0x3F, 0xD3, 0x00, 0x40, 0xAD, 0x8B,
                                            0xDA, 0x12, 0x81, 0x80, 0xD9, 0x22, 0xDB, 0x35, 0x32 };
@@ -74,8 +67,22 @@ bool oled_init(uint8_t type, bool flip) {
         for (size_t i = 0; i < sizeof(init_ssd) && ok; i += 2) ok = cmd(&init_ssd[i], 2);
         ok = ok && cmd1(0x40);                                  // start line 0
     }
-    ok = ok && cmd1(seg) && cmd1(com) && cmd1(0xA4) && cmd1(0xA6);
-    if (!ok) { pages = 0; return false; }
+    return ok && cmd1(seg) && cmd1(com) && cmd1(0xA4) && cmd1(0xA6);
+}
+
+bool oled_init(uint8_t type, bool flip) {
+    present = false;
+    pages = 0;
+    if (type == OLED_NONE) return false;
+    i2c_init(I2C, 400000);
+    gpio_set_function(GP_SDA, GPIO_FUNC_I2C);
+    gpio_set_function(GP_SCL, GPIO_FUNC_I2C);
+    gpio_disable_pulls(GP_SDA);     // pull-ups on the PCB
+    gpio_disable_pulls(GP_SCL);
+
+    saved_type = type;
+    saved_flip = flip;
+    if (!cmd1(0xAE) || !setup(type, flip)) { pages = 0; return false; }   // display off, set up
     present = true;
     memset(fb, 0, sizeof(fb));
     memset(shown_valid, 0, sizeof(shown_valid));
@@ -93,6 +100,16 @@ void oled_power(bool on) {
 }
 
 void oled_clear(void) { memset(fb, 0, sizeof(fb)); }
+
+// The display module may restart on a dip of its 5 V (then it is dark but still answers).
+// While it should be on, the set-up and "display on" are sent again now and then, and the
+// whole picture is sent again - no flicker, as the display is not switched off for it.
+bool oled_refresh(void) {
+    if (!present || !power_on) return false;
+    bool ok = setup(saved_type, saved_flip) && cmd1(0xAF);
+    memset(shown_valid, 0, sizeof(shown_valid));
+    return ok;
+}
 
 // next character of an UTF-8 string -> font code
 static uint8_t next_char(const char **p) {
