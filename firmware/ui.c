@@ -81,6 +81,12 @@ static bool menu;
 static int  item;
 static absolute_time_t menu_activity;   // last Prev / Next in the menu (timeout)
 static uint8_t applied_oled, applied_flip;
+// Display check after the start: once seen dark after a wake-up from the sleep mode (the 5 V
+// side, and so the display, had just been off). So the display is set up again 1 s after a
+// wake-up, and while it does not answer it is tried again every second (max. 10 times).
+static absolute_time_t oled_retry_at;
+static int  oled_retries;
+static bool oled_reinit_once;
 
 void ui_wake(void) {
     last_activity = get_absolute_time();
@@ -315,6 +321,8 @@ void ui_init(const char *version, bool quiet) {
     last_activity = get_absolute_time();
     supply_at = make_timeout_time_ms(SUPPLY_EVERY_MS);
     redraw_at = get_absolute_time();
+    oled_retry_at = make_timeout_time_ms(1000);
+    oled_reinit_once = quiet;
     if (quiet) {                          // woke up from the sleep mode: rising tones instead of the jingle
         message("Aufgewacht", NULL);
         if (!cfg.sleep_tones_off) {
@@ -375,6 +383,16 @@ bool ui_tick(const kb_state_t *k) {
     static int restore_level;
 
     board_tick();
+
+    // display: set up again after a wake-up, try again while it does not answer
+    if (oled_retries < 10 && cfg.oled != OLED_NONE && time_reached(oled_retry_at) &&
+        (oled_reinit_once || !oled_present())) {
+        oled_retries++;
+        oled_reinit_once = false;
+        oled_retry_at = make_timeout_time_ms(1000);
+        apply_display();
+        printf("display set up again: %s\n", oled_present() ? "ok" : "no answer");
+    }
 
     // supply, LED strip
     if (time_reached(supply_at)) {
