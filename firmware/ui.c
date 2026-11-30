@@ -465,7 +465,10 @@ bool ui_tick(const kb_state_t *k) {
 
     // display off after a while without keys
     uint32_t dim = settings_dim_ms();
-    if (oled_is_on() && dim && !menu && absolute_time_diff_us(last_activity, get_absolute_time()) > (int64_t)dim * 1000)
+    // display off after the set time - only on the battery: with USB or the cable it stays on
+    if (ext_power) {
+        if (oled_present() && !oled_is_on()) oled_power(true);
+    } else if (oled_is_on() && dim && !menu && absolute_time_diff_us(last_activity, get_absolute_time()) > (int64_t)dim * 1000)
         oled_power(false);
     if (oled_is_on() && time_reached(redraw_at)) {
         draw();
