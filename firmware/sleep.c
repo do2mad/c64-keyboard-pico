@@ -3,7 +3,8 @@
 //
 // 5 V switch (test2): EN of the XL63070 on GP27 (Pico pin 32, 100k to GND) instead of 3V3(OUT).
 // main() switches the 5 V on at once; in the sleep mode they go off - the whole 5 V side
-// (converter, TL7705, display, SHIFT LOCK logic, pull-ups) is then without power. The
+// (converter, TL7705, display, SHIFT LOCK logic, pull-ups) is then without power. With C4
+// (1000 uF) fitted the 5 V take seconds to drop - up to 10 s are waited for. The
 // keyboard is then watched the other way round: columns driven high (3.3 V), rows with the
 // internal pull-down, a key = rising edge on its row. RESTORE, Prev and Next cannot wake
 // (their pull-ups are on the 5 V). If the rows do not go low (EN still on 3V3: the 5 V stay),
@@ -84,17 +85,18 @@ void sleep_now(bool dormant) {
     gpio_put(GP_5V_EN, 0);
     for (uint g = GP_ROW0; g < GP_ROW0 + 8; g++) gpio_pull_down(g);
     bool five_off = false;
-    for (int i = 0; i < 100; i++) {       // max. 1 s for the 5 V to drop
+    int waited = 0;
+    for (; waited < 10000; waited += 10) { // max. 10 s: C4 (1000 uF) keeps the 5 V up for seconds
         sleep_ms(10);
         if ((gpio_get_all() & rows) == 0) { five_off = true; break; }
     }
     if (five_off) {
         for (uint g = GP_COL0; g < GP_COL0 + 8; g++) gpio_put(g, 1);   // columns high (outputs)
-        printf("5 V off\n");
+        printf("5 V off (rows low after %d ms)\n", waited);
     } else {
         for (uint g = GP_ROW0; g < GP_ROW0 + 8; g++) gpio_disable_pulls(g);
         gpio_put(GP_5V_EN, 1);            // EN not on GP27: the old way
-        printf("5 V still on (EN not on GP27?) - columns low\n");
+        printf("5 V still on after 10 s (EN not on GP27?) - columns low\n");
     }
     sleep_ms(20);
 
