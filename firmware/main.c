@@ -61,7 +61,7 @@
 #include "board.h"
 
 #define PRODUCT     "C64 Keyboard Pico"
-#define FW_VERSION  "0.2.8-test4"
+#define FW_VERSION  "0.2.8-test5"
 #define INFO_PREFIX "c64kbp v"
 
 // The timer runs every 1 ms. The keyboard is scanned every 1 ms with the cable to the
@@ -117,6 +117,7 @@ static void status(void) {
            usb_out_mode_name(), (ble_link_ready() || wire_connected()) ? " (paused while the C64 link is up)" : "");
     printf("supply: %s\n", battery_text(wire_connected()));
     printf("key log %s\n", key_log ? "on" : "off");
+    if (woke) printf("last sleep: %lu false wake-ups ignored\n", (unsigned long)sleep_false_wakes());
     float bv = ui_battery_v();
     if (bv > 0.0f)
         printf("sleep mode after %lu min without keys, %lu s left\n", (unsigned long)sleep_min,
@@ -345,6 +346,7 @@ int main(void) {
     usb_kbd_init();              // own USB descriptors: console + keyboard
     stdio_init_all();
     printf(PRODUCT " v" FW_VERSION " starting\n");
+    if (woke) printf("woke up from the sleep mode (%lu false wake-ups ignored)\n", (unsigned long)sleep_false_wakes());
 
     btstack_run_loop_execute();  // does not return
     return 0;

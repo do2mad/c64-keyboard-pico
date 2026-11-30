@@ -37,6 +37,8 @@
 
 #define WAKE_MAGIC   0x534C5050u          // "SLPP"
 #define WAKE_SCRATCH 1
+#define FALSE_SCRATCH 2                   // false wake-ups (interference) in the last sleep
+#define CONFIRM_MS   30                   // a real key is still held after this time
 #define GP_COL0      0
 #define GP_ROW0      8
 #define GP_LEDSTRIP  26
@@ -49,11 +51,17 @@ void sleep_5v_on(void) {
     gpio_put(GP_5V_EN, 1);
 }
 
+static uint32_t false_wakes;
+
 bool sleep_woke_up(void) {
     bool w = watchdog_hw->scratch[WAKE_SCRATCH] == WAKE_MAGIC;
+    false_wakes = w ? watchdog_hw->scratch[FALSE_SCRATCH] : 0;
     watchdog_hw->scratch[WAKE_SCRATCH] = 0;
+    watchdog_hw->scratch[FALSE_SCRATCH] = 0;
     return w;
 }
+
+uint32_t sleep_false_wakes(void) { return false_wakes; }
 
 static void restart(void) {
     watchdog_hw->scratch[WAKE_SCRATCH] = WAKE_MAGIC;
@@ -121,12 +129,21 @@ void sleep_now(bool dormant) {
     }
     if (!wake) restart();                 // nothing can wake us: rather not sleep
 
-    if (dormant) {
-        xosc_dormant();                   // returns after a wake-up edge
-    } else {
+    if (!dormant) {
         for (uint i = 0; i < NUM_IRQS; i++) irq_set_enabled(i, false);
         irq_set_enabled(IO_IRQ_BANK0, true);    // pending wakes WFI (interrupts stay masked)
-        __wfi();
     }
-    restart();
+    watchdog_hw->scratch[FALSE_SCRATCH] = 0;
+    for (;;) {
+        if (dormant) xosc_dormant();      // returns after a wake-up edge
+        else         __wfi();
+        // a real key is still held after CONFIRM_MS - a short spike (a probe touching GND,
+        // interference on the long keyboard lines with only the weak internal pull-up) is not
+        busy_wait_ms(CONFIRM_MS);
+        if (~gpio_get_all() & wake) restart();
+        watchdog_hw->scratch[FALSE_SCRATCH]++;
+        for (uint g = GP_COL0; g < GP_COL0 + 8; g++)
+            if (wake & (1u << g)) gpio_acknowledge_irq(g, GPIO_IRQ_EDGE_FALL);
+        if (!dormant) irq_clear(IO_IRQ_BANK0);
+    }
 }
