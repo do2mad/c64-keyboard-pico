@@ -47,6 +47,7 @@ static const char *fw_version;
 static char supply[24];
 static bool ext_power = true;       // USB or cable: the LED strip may light ("Auto")
 static float bat_v;                 // battery voltage, 0 = USB / cable
+static float bat_raw_v;             // VSYS + diode drop without USB, also with "cable" (0 = USB)
 
 static void measure_supply(void) {
     bool usb;
@@ -54,6 +55,7 @@ static void measure_supply(void) {
     bool cable = wire_powered();
     ext_power = usb || cable;
     bat_v = ext_power ? 0.0f : vsys + BATTERY_DIODE_DROP;
+    bat_raw_v = usb ? 0.0f : vsys + BATTERY_DIODE_DROP;
     int mv;
     if (usb) {
         mv = (int)(vsys * 1000.0f + 0.5f);
@@ -70,6 +72,7 @@ static void measure_supply(void) {
 
 const char *ui_supply_text(void) { return supply; }
 float ui_battery_v(void) { return bat_v; }
+float ui_battery_raw_v(void) { return bat_raw_v; }
 
 // ---------------------------------------------------------------------------
 // display state
@@ -145,7 +148,8 @@ static const char *item_value(int i) {
     case M_DIM:    return dim_name[cfg.oled_dim];
     case M_SLEEP:  return sleep_name[(cfg.sleep_sel ? cfg.sleep_sel : 2) - 1];
     case M_SLEEPTONE: return cfg.sleep_tones_off ? "Aus" : "Ein";
-    case M_LINK:   return cfg.link == LINK_BT ? "Bluetooth" : cfg.link == LINK_CABLE ? "Kabel" : "Auto";
+    case M_LINK:   return cfg.link == LINK_BT ? "Bluetooth" : cfg.link == LINK_CABLE ? "Kabel"
+                          : cfg.gp22_reset ? "Auto (=Bluetooth)" : "Auto";
     case M_GP22:   return cfg.gp22_reset ? "Shift-Lock-Reset" : "Kabelerkennung";
     case M_OLED:   return oled_name[cfg.oled];
     case M_FLIP:   return cfg.oled_flip ? "ja" : "nein";

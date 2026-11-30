@@ -12,13 +12,13 @@
 //   0xC6 0x4B  flags  col0..col7  check      flags bit 3 = RESTORE
 //   check = XOR of flags and col0..col7, XOR 0x5A
 //
-// Is the cable there? (menu "Verbindung": Auto / Bluetooth / Kabel)
-//   - detect line GP22 low (J2-2 is GND in the Pico64) - only while GP22 is the detect line,
-//   - or the supply: the cable feeds VSYS through D2 with about 4.4 V (C64 5 V - diode in the
-//     Pico64 - D2), the battery through D1 with at most about 3.95 V (4.2 V - diode). VSYS above
-//     4.15 V without USB = cable power, below 4.05 V again battery (hysteresis).
-//     Measured every 500 ms, two equal results needed. With USB on as well the cable cannot be
-//     seen this way - then choose "Kabel" in the menu.
+// Is the cable there? (menu "Verbindung")
+//   Auto:      detect line GP22 low (J2-2 is GND in the Pico64) - only while GP22 is the detect
+//              line; with GP22 as Shift Lock reset, Auto = Bluetooth.
+//   Bluetooth: never the cable.  Kabel: always the cable (counts as cable power: display on,
+//              no sleep after time).
+//   (0.2.9-test1..4 also looked at the supply voltage - not usable: with the cable VSYS was only
+//   3.9 V, the same as a full battery behind D1.)
 //
 // GP22 as Shift Lock reset (menu "GP22": since 0.2.9, wire GP22 to M2 pin 11 = !C64RES and cut
 // it from J2-2): right at the start (wire_reset_pulse(), before the settings are loaded - they
@@ -34,7 +34,6 @@
 #include "pico/stdlib.h"
 #include "hardware/uart.h"
 #include "hardware/gpio.h"
-#include "battery.h"
 #include "settings.h"
 
 #define WIRE_UART     uart0
@@ -43,17 +42,12 @@
 #define BAUD          115200
 #define KEEPALIVE_MS  100
 #define DETECT_MS     50       // detect line must be stable this long
-#define POWER_EVERY_MS 500
-#define CABLE_VSYS_ON  4.15f
-#define CABLE_VSYS_OFF 4.05f
 #define RESET_MS      20
 
-static bool connected, pin_plugged, powered;
+static bool connected, pin_plugged;
 static kb_state_t last;
-static absolute_time_t next_send, power_at;
+static absolute_time_t next_send;
 static uint32_t detect_count;
-static int power_count;
-static float last_vsys;
 static bool gp22_reset;          // GP22 is the reset line, not the detect line
 
 void wire_reset_pulse(void) {
@@ -110,22 +104,10 @@ void wire_tick(const kb_state_t *s) {
             detect_count = 0;
         }
     }
-    // supply: cable power = VSYS above the battery range, no USB
-    if (time_reached(power_at)) {
-        power_at = make_timeout_time_ms(POWER_EVERY_MS);
-        bool usb;
-        last_vsys = battery_vsys(&usb);
-        bool p = !usb && last_vsys > (powered ? CABLE_VSYS_OFF : CABLE_VSYS_ON);
-        if (p != powered) {
-            if (++power_count >= 2) { powered = p; power_count = 0; }
-        } else {
-            power_count = 0;
-        }
-    }
     switch (cfg.link) {
     case LINK_BT:    connected = false; break;
     case LINK_CABLE: connected = true;  break;
-    default:         connected = pin_plugged || powered; break;
+    default:         connected = pin_plugged; break;
     }
     if (!connected) return;
     if (memcmp(s, &last, sizeof(last)) != 0 || time_reached(next_send)) {
@@ -136,5 +118,4 @@ void wire_tick(const kb_state_t *s) {
 }
 
 bool wire_connected(void) { return connected; }
-bool wire_powered(void) { return pin_plugged || powered; }
-float wire_last_vsys(void) { return last_vsys; }
+bool wire_powered(void) { return pin_plugged || cfg.link == LINK_CABLE; }

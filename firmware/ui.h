@@ -11,6 +11,8 @@ void ui_init(const char *version, bool quiet);   // after settings_load(); quiet
 void ui_message(const char *a, const char *b);
 /** Battery voltage in volts, 0 when powered by USB or the cable (measured every few s). */
 float ui_battery_v(void);
+/** Like ui_battery_v(), but also with the menu "Verbindung: Kabel" (only 0 with USB) - battery empty check. */
+float ui_battery_raw_v(void);
 /** Every 1 ms with the debounced keyboard state. Returns true while the keys must not go
  *  to the C64 / computer - since v0.2.6 never (the menu is worked with Prev / Next only). */
 bool ui_tick(const kb_state_t *keys);
