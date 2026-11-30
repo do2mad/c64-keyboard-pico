@@ -73,8 +73,7 @@ and the Pico would both drive the matrix and the supply.
 3. **Leave JP3 open** – the power LED is not used.
 4. *Recommended:* **remove C4 (1000 µF)** as long as no LED strip is connected. It keeps the 5 V up
    for a moment after switching off while the Pico is already off (see section 7, "5 V tolerance").
-   With an LED strip use a smaller capacitor (e.g. 100 µF) – or keep C4 and discharge it through a
-   second switch pole when switching off (also section 7).
+   With an LED strip use a smaller capacitor (e.g. 100 µF).
 5. *Optional for battery use:* replace R1 (100 Ω, Shift Lock LED) with 1 kΩ – otherwise the LED
    draws about 30 mA while Shift Lock is engaged.
 6. J6 (TX/RX/A3) and J2 (Kernal) are not used.
@@ -274,29 +273,7 @@ Tested in Martin's keyboard: first with the wire to pin 36, then changed to GP27
 at the battery (multimeter): display on 62.7 mA, display off 52.8 mA, **sleep mode 3.9 mA** (with EN on
 pin 36: 15.9 mA).
 
-**Discharging C4 when switching off (instead of removing it):** with a double-pole changeover switch
-as on/off switch (one pole for the battery), the second pole can discharge the 5 V rail when
-switching off. C4 stays on Sven's PCB:
-
-```
-5 V rail (XL63070 OUT or M2 pin 21) ── pole 2 (middle)
-                                          off ── 220 Ω ── GND
-                                          on  ── free
-```
-
-After switching off the 5 V rail is empty after about a second, the display no longer glows on.
-220 Ω rather than 100 Ω because with the switch "off" and USB on the Pico the resistor sits on 5 V
-(about 23 mA / 0.11 W then). **Important:** connect it to the 5 V rail, not to the battery branch in
-front of diode D1 – there it does not discharge C4. Built this way in Martin's keyboard (with C4
-1000 µF).
-
-> **Observation (Martin, 0.2.8):** with the discharge resistor, **Shift Lock is set** when the keyboard
-> is switched on again only 10–30 s after switching off. After more than about a minute it stays off,
-> and also without the resistor. Probably the timing capacitor C7 (4.7 µF) of the TL7705 still holds its
-> charge after the fast discharge, and the power-up reset of the Shift Lock flip-flop (74HC74) is too
-> short. To avoid it, leave out the resistor and remove C4 or replace it with 100 µF.
-
-With EN on 3V3 and C4 removed or discharged, there are never 5 V at the pins while the Pico is off.
+With EN on the Pico and C4 removed (or 100 µF), there are practically never 5 V at the pins while the Pico is off.
 Without this change the current through the pull-ups (47 kΩ / 10 kΩ, at most about 0.5 mA) is small,
 but the short moments at power-up and power-down are outside the data sheet.
 

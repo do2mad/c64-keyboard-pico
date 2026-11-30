@@ -72,8 +72,7 @@ der C64 und der Pico gleichzeitig an der Matrix und an der Versorgung.
 3. **JP3 offen lassen**, die Power-LED wird nicht benutzt.
 4. *Empfohlen:* **C4 (1000 µF) entfernen**, solange kein LED-Streifen angeschlossen ist. Er hält die
    5 V nach dem Ausschalten noch kurz aufrecht, wenn der Pico schon aus ist (siehe Abschnitt 7,
-   „5-V-Toleranz“). Mit LED-Streifen einen kleineren Elko nehmen (z. B. 100 µF) – oder C4 behalten
-   und beim Ausschalten über einen zweiten Schalterpol entladen (ebenfalls Abschnitt 7).
+   „5-V-Toleranz“). Mit LED-Streifen einen kleineren Elko nehmen (z. B. 100 µF).
 5. *Optional für Akku:* R1 (100 Ω, Shift-Lock-LED) durch 1 kΩ ersetzen. Sonst zieht die LED bei
    eingerastetem Shift Lock rund 30 mA.
 6. J6 (TX/RX/A3) und J2 (Kernal) werden nicht gebraucht.
@@ -274,29 +273,7 @@ Bei Martins Tastatur getestet: erst mit Draht an Pin 36, dann umgebaut auf GP27 
 am Akku (Multimeter): Display an 62,7 mA, Display aus 52,8 mA, **Ruhemodus 3,9 mA** (mit EN an Pin 36:
 15,9 mA).
 
-**C4 beim Ausschalten entladen (statt ihn zu entfernen):** Wer einen zweipoligen Umschalter als
-Ein/Aus-Schalter hat (ein Pol für den Akku), kann mit dem zweiten Pol die 5-V-Leitung beim Ausschalten
-entladen. C4 bleibt dabei auf Svens Platine:
-
-```
-5-V-Leitung (XL63070 OUT bzw. M2 Pin 21) ── Pol 2 (Mitte)
-                                               Aus ── 220 Ω ── GND
-                                               Ein ── frei
-```
-
-Nach dem Ausschalten ist die 5-V-Leitung nach etwa einer Sekunde leer, das Display leuchtet nicht
-mehr nach. 220 Ω statt 100 Ω, weil bei Schalter „Aus“ mit USB am Pico der Widerstand an 5 V hängt
-(dann etwa 23 mA / 0,11 W). **Wichtig:** an die 5-V-Leitung, nicht an den Akku-Zweig vor der Diode D1 –
-dort entlädt er C4 nicht. So bei Martins Tastatur umgesetzt (mit C4 1000 µF).
-
-> **Beobachtung (Martin, 0.2.8):** Mit dem Entladewiderstand ist **Shift Lock gesetzt**, wenn man nach
-> dem Ausschalten schon nach 10–30 s wieder einschaltet. Nach mehr als etwa einer Minute Pause bleibt
-> es aus, ohne den Widerstand ebenfalls. Vermutlich hält der Zeitkondensator C7 (4,7 µF) des TL7705
-> nach dem schnellen Entladen noch seine Ladung, und der Einschalt-Reset des Shift-Lock-Flipflops
-> (74HC74) fällt zu kurz aus. Wer das vermeiden will, lässt den Widerstand weg und entfernt C4 oder
-> ersetzt ihn durch 100 µF.
-
-Mit EN an 3V3 und dem Entfernen oder Entladen von C4 liegt dann nie 5 V an den Pins, während der Pico
+Mit EN am Pico und ohne C4 (oder mit 100 µF) liegt dann praktisch nie 5 V an den Pins, während der Pico
 aus ist. Ohne diese Änderung ist der Strom über die Pull-ups (47 kΩ / 10 kΩ, höchstens etwa 0,5 mA) zwar
 klein, die kurzen Momente beim Ein- und Ausschalten liegen aber außerhalb des Datenblatts.
 
