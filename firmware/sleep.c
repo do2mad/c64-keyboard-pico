@@ -1,20 +1,19 @@
 // C64 Keyboard Pico – sleep mode on the battery
 // Copyright (c) 2026 Martin Oswald (1MHz.de) - SPDX-License-Identifier: MIT
 //
-// 5 V switch (test2): EN of the XL63070 on GP27 (Pico pin 32, 100k to GND) instead of 3V3(OUT).
+// 5 V switch: EN of the XL63070 on GP27 (Pico pin 32, 100k to GND) instead of 3V3(OUT).
 // main() switches the 5 V on at once; in the sleep mode they go off - the whole 5 V side
-// (converter, TL7705, display, SHIFT LOCK logic, pull-ups) is then without power. With C4
-// (1000 uF) fitted the 5 V take seconds to drop - up to 10 s are waited for. The
-// keyboard is then watched the other way round: columns driven high (3.3 V), rows with the
-// internal pull-down, a key = rising edge on its row. RESTORE, Prev and Next cannot wake
-// (their pull-ups are on the 5 V). If the rows do not go low (EN still on 3V3: the 5 V stay),
-// the old way is used: columns low, a key = falling edge.
+// (converter, TL7705, display, SHIFT LOCK logic, pull-ups) is then without power.
+// The keyboard is then watched with the rows driven low and the columns as inputs with the
+// internal pull-up: a key pulls its column low = falling edge. No pull-downs (RP2350-E9: a
+// pin with pull-down that was high stays at about 2 V). This works with the 5 V on or off
+// (EN still on 3V3: the rows then sink 8 x 5 V / 47k = 0.85 mA). RESTORE, Prev and Next
+// cannot wake (their pull-ups are on the 5 V side).
 //
 // Going to sleep: display off, LED strip pin low, speaker off, wireless chip switched off
 // (WL_REG_ON low), USB and the PLLs stopped, the system clock runs from the 12 MHz crystal.
-// All columns are pulled low, so any key pulls its row low; rows, RESTORE and Prev / Next
-// that are high now wake the Pico on a falling edge (a row already low - e.g. SHIFT LOCK
-// latched - is left out). Two kinds of sleep (for measuring):
+// Columns that are high now wake the Pico on a falling edge (a column already low - a key
+// still held - is left out). Two kinds of sleep (for measuring):
 //   dormant: the crystal stops too, a GPIO edge starts it again (deepest),
 //   light:   12 MHz, the core waits in WFI for the GPIO interrupt.
 // Waking up = a restart through the watchdog (a clean start of Bluetooth and USB); a
@@ -40,7 +39,6 @@
 #define WAKE_SCRATCH 1
 #define GP_COL0      0
 #define GP_ROW0      8
-#define GP_LAST_WAKE 18                   // rows GP8..15, RESTORE GP16, Prev GP17, Next GP18
 #define GP_LEDSTRIP  26
 #define GP_WL_ON     23                   // CYW43 power (Pico 2 W)
 #define GP_5V_EN     27                   // EN of the XL63070 (test2 wiring)
@@ -72,7 +70,7 @@ void sleep_now(bool dormant) {
 
     // all columns low; wait (max. 2 s) until the keys are released (e.g. CTRL + C= + F7),
     // so that their rows can wake us up as well
-    for (uint g = GP_COL0; g < GP_COL0 + 8; g++) { gpio_put(g, 0); gpio_set_dir(g, GPIO_OUT); }
+    for (uint g = GP_COL0; g < GP_COL0 + 8; g++) { gpio_put(g, 0); gpio_set_dir(g, GPIO_OUT); }   // only for the release check
     const uint32_t rows = 0xFFu << GP_ROW0;
     for (int i = 0; i < 200 && (gpio_get_all() & rows) != rows; i++) sleep_ms(10);
     sleep_ms(30);                         // let USB send the last text
@@ -83,21 +81,10 @@ void sleep_now(bool dormant) {
     gpio_set_dir(19, GPIO_OUT); gpio_put(19, 0);
     gpio_set_dir(28, GPIO_OUT); gpio_put(28, 0);
     gpio_put(GP_5V_EN, 0);
-    for (uint g = GP_ROW0; g < GP_ROW0 + 8; g++) gpio_pull_down(g);
-    bool five_off = false;
-    int waited = 0;
-    for (; waited < 10000; waited += 10) { // max. 10 s: C4 (1000 uF) keeps the 5 V up for seconds
-        sleep_ms(10);
-        if ((gpio_get_all() & rows) == 0) { five_off = true; break; }
-    }
-    if (five_off) {
-        for (uint g = GP_COL0; g < GP_COL0 + 8; g++) gpio_put(g, 1);   // columns high (outputs)
-        printf("5 V off (rows low after %d ms)\n", waited);
-    } else {
-        for (uint g = GP_ROW0; g < GP_ROW0 + 8; g++) gpio_disable_pulls(g);
-        gpio_put(GP_5V_EN, 1);            // EN not on GP27: the old way
-        printf("5 V still on after 10 s (EN not on GP27?) - columns low\n");
-    }
+    // rows low (outputs), columns inputs with pull-up
+    for (uint g = GP_ROW0; g < GP_ROW0 + 8; g++) { gpio_disable_pulls(g); gpio_put(g, 0); gpio_set_dir(g, GPIO_OUT); }
+    for (uint g = GP_COL0; g < GP_COL0 + 8; g++) { gpio_set_dir(g, GPIO_IN); gpio_pull_up(g); }
+    printf("5 V off, columns watched\n");
     sleep_ms(20);
 
     uint32_t irq_state = save_and_disable_interrupts();
@@ -125,14 +112,12 @@ void sleep_now(bool dormant) {
     for (uint i = 0; i < count_of(io_bank0_hw->proc0_irq_ctrl.inte); i++) io_bank0_hw->proc0_irq_ctrl.inte[i] = 0;
     busy_wait_us(20);
     uint32_t wake = 0;
-    uint last = five_off ? GP_ROW0 + 7 : GP_LAST_WAKE;          // 5 V off: rows only
-    uint32_t edge = five_off ? GPIO_IRQ_EDGE_RISE : GPIO_IRQ_EDGE_FALL;
-    for (uint g = GP_ROW0; g <= last; g++) {
-        if (gpio_get(g) == five_off) continue;                  // already active: leave out
+    for (uint g = GP_COL0; g < GP_COL0 + 8; g++) {
+        if (!gpio_get(g)) continue;                             // already low (key held): leave out
         wake |= 1u << g;
-        gpio_acknowledge_irq(g, edge);
-        if (dormant) gpio_set_dormant_irq_enabled(g, edge, true);
-        else         gpio_set_irq_enabled(g, edge, true);
+        gpio_acknowledge_irq(g, GPIO_IRQ_EDGE_FALL);
+        if (dormant) gpio_set_dormant_irq_enabled(g, GPIO_IRQ_EDGE_FALL, true);
+        else         gpio_set_irq_enabled(g, GPIO_IRQ_EDGE_FALL, true);
     }
     if (!wake) restart();                 // nothing can wake us: rather not sleep
 
