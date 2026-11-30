@@ -61,7 +61,7 @@
 #include "board.h"
 
 #define PRODUCT     "C64 Keyboard Pico"
-#define FW_VERSION  "0.2.8-test1"
+#define FW_VERSION  "0.2.8-test2"
 #define INFO_PREFIX "c64kbp v"
 
 // The timer runs every 1 ms. The keyboard is scanned every 1 ms with the cable to the
@@ -319,7 +319,9 @@ static bool startup_pair_keys(void) {
 }
 
 int main(void) {
+    sleep_5v_on();               // EN of the XL63070 on GP27: 5 V for the C64 Keyboard PCB
     woke = sleep_woke_up();
+    sleep_ms(20);                // 5 V and the row pull-ups settle
     c64_scan_init();
     wire_init();
     bool pair_new = startup_pair_keys();

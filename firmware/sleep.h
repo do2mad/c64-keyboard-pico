@@ -5,6 +5,8 @@
 
 #include <stdbool.h>
 
+/** First thing at start-up: 5 V on (EN of the XL63070 on GP27). */
+void sleep_5v_on(void);
 /** At start-up: true (once) if this start is the wake-up from the sleep mode. */
 bool sleep_woke_up(void);
 /** Sleep now: display, LEDs, speaker and radio off, the Pico sleeps until a key is pressed,
