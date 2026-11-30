@@ -62,7 +62,7 @@
 #include "board.h"
 
 #define PRODUCT     "C64 Keyboard Pico"
-#define FW_VERSION  "0.2.8"
+#define FW_VERSION  "0.2.9-test1"
 #define INFO_PREFIX "c64kbp v"
 
 // The timer runs every 1 ms. The keyboard is scanned every 1 ms with the cable to the
@@ -105,7 +105,7 @@ static void log_keys(const kb_state_t *s) {
 // typed with CTRL + C= + F1, e.g. "c64kbp v0.1.0 akku 3.92v 80%"
 static const char *info_text(void) {
     static char buf[48];
-    snprintf(buf, sizeof(buf), INFO_PREFIX FW_VERSION " %s", battery_text(wire_connected()));
+    snprintf(buf, sizeof(buf), INFO_PREFIX FW_VERSION " %s", battery_text(wire_powered()));
     return buf;
 }
 
@@ -113,11 +113,13 @@ static uint32_t sleep_minutes(void) { return sleep_min_test ? sleep_min_test : s
 
 static void status(void) {
     printf(PRODUCT " v" FW_VERSION " (%lu MHz)\n", (unsigned long)(clock_get_hz(clk_sys) / 1000000));
-    printf("cable to the Pico64: %s\n", wire_connected() ? "plugged in" : "no");
+    printf("cable to the Pico64: %s (menu Verbindung: %s, GP22: %s)\n", wire_connected() ? "in use" : "no",
+           cfg.link == LINK_BT ? "Bluetooth" : cfg.link == LINK_CABLE ? "Kabel" : "Auto",
+           cfg.gp22_reset ? "Shift Lock reset" : "cable detect");
     ble_link_status();
     printf("USB: %s, output %s%s\n", usb_kbd_mounted() ? "connected" : "not connected",
            usb_out_mode_name(), (ble_link_ready() || wire_connected()) ? " (paused while the C64 link is up)" : "");
-    printf("supply: %s\n", battery_text(wire_connected()));
+    printf("supply: %s\n", battery_text(wire_powered()));
     printf("key log %s\n", key_log ? "on" : "off");
     if (woke) printf("last sleep: %lu false wake-ups ignored\n", (unsigned long)sleep_false_wakes());
     float bv = ui_battery_v();
@@ -192,7 +194,7 @@ static void console(void) {
             if (!strcmp(line, "d"))       { key_log = !key_log; printf("key log %s\n", key_log ? "on" : "off"); }
             else if (!strcmp(line, "!s")) status();
             else if (!strcmp(line, "!r")) ble_link_reconnect();
-            else if (!strcmp(line, "!v")) printf("supply: %s\n", battery_text(wire_connected()));
+            else if (!strcmp(line, "!v")) printf("supply: %s\n", battery_text(wire_powered()));
             else if (!strcmp(line, "!z") || !strcmp(line, "!zl")) {
                 sleep_req = line[2] ? 0 : 1;
                 sleep_at = make_timeout_time_ms(300);
@@ -224,6 +226,7 @@ static void tick_body(void) {
     if (!started) {                          // settings need the flash store of BTstack
         settings_load();
         usb_out_init();
+        wire_apply_settings(true);   // GP22: detect line or Shift Lock reset pulse
         ui_init(FW_VERSION, woke);
         last_use = get_absolute_time();
         started = true;

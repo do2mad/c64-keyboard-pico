@@ -89,7 +89,7 @@ void sleep_now(bool dormant) {
     // 5 V off. The lines to the 5 V side (pull-ups there) are driven low: as open inputs they
     // would float half way once the 5 V side has dropped, and a CMOS input at about 1 V draws
     // cross current (test4: +1.3 mA after 1..2 s). Low also pulls the 5 V side down to 0 V.
-    static const uint8_t to_5v[] = { 16, 17, 18, 19, 20, 21, 28 };   // RESTORE, Prev, Next, speaker, SDA, SCL, cable TX
+    static const uint8_t to_5v[] = { 16, 17, 18, 19, 20, 21, 22, 28 };   // RESTORE, Prev, Next, speaker, SDA, SCL, GP22, cable TX
     for (uint i = 0; i < count_of(to_5v); i++) {
         gpio_init(to_5v[i]); gpio_disable_pulls(to_5v[i]);
         gpio_put(to_5v[i], 0); gpio_set_dir(to_5v[i], GPIO_OUT);

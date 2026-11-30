@@ -11,13 +11,28 @@
 // Pico64 releases the keys after 300 ms without a frame):
 //   0xC6 0x4B  flags  col0..col7  check      flags bit 3 = RESTORE
 //   check = XOR of flags and col0..col7, XOR 0x5A
+//
+// Is the cable there? (menu "Verbindung": Auto / Bluetooth / Kabel)
+//   - detect line GP22 low (J2-2 is GND in the Pico64) - only while GP22 is the detect line,
+//   - or the supply: the cable feeds VSYS through D2 with about 4.7 V, the battery through D1
+//     with at most 3.9 V (4.2 V - diode). VSYS above 4.25 V without USB = cable power.
+//     Measured every 500 ms, two equal results needed. With USB on as well the cable cannot be
+//     seen this way - then choose "Kabel" in the menu.
+//
+// GP22 as Shift Lock reset (menu "GP22": since 0.2.9, wire GP22 to M2 pin 11 = !C64RES and cut
+// it from J2-2): after the start GP22 pulls !C64RES low for 20 ms - this clears the Shift Lock
+// flip-flop (74HC74 CLR) even if the reset of the TL7705 was too short (its C7 still charged
+// after a short off / on). Open drain: only low or input, never driven high.
 
 #include "wire.h"
 
 #include <string.h>
+#include <stdio.h>
 #include "pico/stdlib.h"
 #include "hardware/uart.h"
 #include "hardware/gpio.h"
+#include "battery.h"
+#include "settings.h"
 
 #define WIRE_UART     uart0
 #define PIN_TX        28
@@ -25,11 +40,16 @@
 #define BAUD          115200
 #define KEEPALIVE_MS  100
 #define DETECT_MS     50       // detect line must be stable this long
+#define POWER_EVERY_MS 500
+#define CABLE_VSYS    4.25f
+#define RESET_MS      20
 
-static bool connected;
+static bool connected, pin_plugged, powered;
 static kb_state_t last;
-static absolute_time_t next_send;
+static absolute_time_t next_send, power_at;
 static uint32_t detect_count;
+static int power_count;
+static bool gp22_reset;          // GP22 is the reset line, not the detect line
 
 void wire_init(void) {
     gpio_init(PIN_DETECT);
@@ -37,6 +57,24 @@ void wire_init(void) {
     gpio_pull_up(PIN_DETECT);
     uart_init(WIRE_UART, BAUD);
     gpio_set_function(PIN_TX, GPIO_FUNC_UART);
+}
+
+void wire_apply_settings(bool start) {
+    bool r = cfg.gp22_reset != 0;
+    if (r) {
+        gpio_disable_pulls(PIN_DETECT);           // !C64RES has its 10k pull-up to 5 V
+        if (start || !gp22_reset) {
+            gpio_put(PIN_DETECT, 0);
+            gpio_set_dir(PIN_DETECT, GPIO_OUT);   // reset pulse: Shift Lock off
+            sleep_ms(RESET_MS);
+            gpio_set_dir(PIN_DETECT, GPIO_IN);
+            printf("GP22: Shift Lock reset pulse (!C64RES)\n");
+        }
+        pin_plugged = false;
+    } else {
+        gpio_pull_up(PIN_DETECT);
+    }
+    gp22_reset = r;
 }
 
 static void send(const kb_state_t *s) {
@@ -52,11 +90,30 @@ static void send(const kb_state_t *s) {
 }
 
 void wire_tick(const kb_state_t *s) {
-    bool plugged = !gpio_get(PIN_DETECT);
-    if (plugged != connected) {
-        if (++detect_count >= DETECT_MS) { connected = plugged; detect_count = 0; }
-    } else {
-        detect_count = 0;
+    // detect line (only while GP22 is not the reset line)
+    if (!gp22_reset) {
+        bool plugged = !gpio_get(PIN_DETECT);
+        if (plugged != pin_plugged) {
+            if (++detect_count >= DETECT_MS) { pin_plugged = plugged; detect_count = 0; }
+        } else {
+            detect_count = 0;
+        }
+    }
+    // supply: cable power = VSYS above the battery range, no USB
+    if (time_reached(power_at)) {
+        power_at = make_timeout_time_ms(POWER_EVERY_MS);
+        bool usb;
+        bool p = battery_vsys(&usb) > CABLE_VSYS && !usb;
+        if (p != powered) {
+            if (++power_count >= 2) { powered = p; power_count = 0; }
+        } else {
+            power_count = 0;
+        }
+    }
+    switch (cfg.link) {
+    case LINK_BT:    connected = false; break;
+    case LINK_CABLE: connected = true;  break;
+    default:         connected = pin_plugged || powered; break;
     }
     if (!connected) return;
     if (memcmp(s, &last, sizeof(last)) != 0 || time_reached(next_send)) {
@@ -67,3 +124,4 @@ void wire_tick(const kb_state_t *s) {
 }
 
 bool wire_connected(void) { return connected; }
+bool wire_powered(void) { return pin_plugged || powered; }

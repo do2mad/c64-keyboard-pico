@@ -8,6 +8,7 @@
 enum { BTN_LED = 0, BTN_EMU, BTN_COUNT };                     // what Prev / Next do
 enum { ONOFF_OFF = 0, ONOFF_ON, ONOFF_AUTO, ONOFF_COUNT };    // AUTO = only with USB / cable power
 enum { OLED_NONE = 0, OLED_091, OLED_096, OLED_130, OLED_COUNT };
+enum { LINK_AUTO = 0, LINK_BT, LINK_CABLE, LINK_COUNT };          // menu "Verbindung"
 
 #define LED_MODES      9        // 1..9 (see ledstrip.c)
 #define LED_COUNT_MAX  60
@@ -29,7 +30,8 @@ typedef struct {
     uint8_t usb_kbd_off;        // 0 = USB keyboard on (default), 1 = only the USB console
     uint8_t sleep_sel;          // sleep mode: 1..SLEEP_COUNT (5, 10, 20, 30 min, never), 0 = default 10 min
     uint8_t sleep_tones_off;    // 0 = warning, sleep and wake-up tones on (default), 1 = off
-    uint8_t reserved[2];
+    uint8_t link;               // LINK_... (0 = auto: detect line or cable power)
+    uint8_t gp22_reset;         // 0 = GP22 cable detect (default), 1 = GP22 Shift Lock reset (!C64RES)
 } settings_t;
 
 extern settings_t cfg;
