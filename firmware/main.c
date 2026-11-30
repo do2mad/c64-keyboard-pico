@@ -62,7 +62,7 @@
 #include "board.h"
 
 #define PRODUCT     "C64 Keyboard Pico"
-#define FW_VERSION  "0.2.9-test6"
+#define FW_VERSION  "0.2.9-test7"
 #define INFO_PREFIX "c64kbp v"
 
 // The timer runs every 1 ms. The keyboard is scanned every 1 ms with the cable to the
@@ -113,9 +113,8 @@ static uint32_t sleep_minutes(void) { return sleep_min_test ? sleep_min_test : s
 
 static void status(void) {
     printf(PRODUCT " v" FW_VERSION " (%lu MHz)\n", (unsigned long)(clock_get_hz(clk_sys) / 1000000));
-    printf("cable to the Pico64: %s (menu Verbindung: %s, GP22: %s)\n", wire_connected() ? "in use" : "no",
-           cfg.link == LINK_BT ? "Bluetooth" : cfg.link == LINK_CABLE ? "Kabel" : "Auto",
-           cfg.gp22_reset ? "Shift Lock reset" : "cable detect");
+    printf("cable to the Pico64: %s (menu Betrieb: %s)\n", wire_connected() ? "in use" : "no",
+           cfg.link == LINK_CABLE ? "Kabel" : "Akku / Bluetooth");
     ble_link_status();
     printf("USB: %s, output %s%s\n", usb_kbd_mounted() ? "connected" : "not connected",
            usb_out_mode_name(), (ble_link_ready() || wire_connected()) ? " (paused while the C64 link is up)" : "");
@@ -227,7 +226,6 @@ static void tick_body(void) {
     if (!started) {                          // settings need the flash store of BTstack
         settings_load();
         usb_out_init();
-        wire_apply_settings(true);   // GP22: detect line or Shift Lock reset pulse
         ui_init(FW_VERSION, woke);
         last_use = get_absolute_time();
         started = true;
@@ -335,7 +333,7 @@ int main(void) {
     sleep_5v_on();               // EN of the XL63070 on GP27: 5 V for the C64 Keyboard PCB
     woke = sleep_woke_up();
     sleep_ms(20);                // 5 V and the row pull-ups settle
-    wire_reset_pulse();          // GP22 -> !C64RES: Shift Lock off (harmless with GP22 on J2-2)
+    wire_reset_pulse();          // GP22 -> !C64RES: Shift Lock off (harmless with the old wiring)
     c64_scan_init();
     wire_init();
     bool pair_new = startup_pair_keys();

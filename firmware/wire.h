@@ -11,10 +11,7 @@ void wire_init(void);
 void wire_reset_pulse(void);
 /** Call every 1 ms: checks the cable, sends the state when changed and every 100 ms. */
 void wire_tick(const kb_state_t *s);
-bool wire_connected(void);           // cable link in use (detect line, cable power or menu "Kabel")
-bool wire_powered(void);             // cable power: detect line low or menu "Kabel"
-/** After settings_load() and after a menu change: GP22 as detect line or Shift Lock reset
- *  (start = power-on / wake-up: send the reset pulse). */
-void wire_apply_settings(bool start);
+bool wire_connected(void);           // cable link in use (menu "Betrieb: Kabel")
+bool wire_powered(void);             // powered by the cable (= menu "Betrieb: Kabel")
 
 #endif

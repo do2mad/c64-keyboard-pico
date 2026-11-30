@@ -40,7 +40,7 @@ void settings_load(void) {
         s.led_bright > 4 || s.led_count < 1 || s.led_count > LED_COUNT_MAX || s.oled >= OLED_COUNT ||
         s.oled_dim >= DIM_COUNT || s.start_tune > 1 ||
         s.usb_kbd_off > 1 || s.sleep_sel > SLEEP_COUNT || s.sleep_tones_off > 1 ||
-        s.link >= LINK_COUNT || s.gp22_reset > 1) return;
+        s.link >= LINK_COUNT) return;
     cfg = s;
 }
 

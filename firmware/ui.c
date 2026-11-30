@@ -118,11 +118,11 @@ static void apply_display(void) {
 // menu entries
 
 enum { M_BTN, M_LED, M_EFFECT, M_BRIGHT, M_COUNT, M_USBKBD, M_USB, M_SOUND, M_TUNE, M_DIM,
-       M_SLEEP, M_SLEEPTONE, M_LINK, M_GP22, M_OLED, M_FLIP, M_BT, M_INFO, M_END, M_ITEMS };
+       M_SLEEP, M_SLEEPTONE, M_LINK, M_OLED, M_FLIP, M_BT, M_INFO, M_END, M_ITEMS };
 
 static const char *const item_name[M_ITEMS] = {
     "Prev/Next", "LED-Streifen", "LED-Effekt", "LED-Helligkeit", "LED-Anzahl", "USB-Tastatur", "USB-Ausgabe",
-    "Ton", "Startmelodie", "Display aus", "Ruhemodus", "Ruhemodus-Toene", "Verbindung", "GP22", "Display", "Display drehen", "Bluetooth", "Info", "Ende",
+    "Ton", "Startmelodie", "Display aus", "Ruhemodus", "Ruhemodus-Toene", "Betrieb", "Display", "Display drehen", "Bluetooth", "Info", "Ende",
 };
 
 static const char *const onoff_name[ONOFF_COUNT] = { "Aus", "Ein", "Auto" };
@@ -148,9 +148,7 @@ static const char *item_value(int i) {
     case M_DIM:    return dim_name[cfg.oled_dim];
     case M_SLEEP:  return sleep_name[(cfg.sleep_sel ? cfg.sleep_sel : 2) - 1];
     case M_SLEEPTONE: return cfg.sleep_tones_off ? "Aus" : "Ein";
-    case M_LINK:   return cfg.link == LINK_BT ? "Bluetooth" : cfg.link == LINK_CABLE ? "Kabel"
-                          : cfg.gp22_reset ? "Auto (=Bluetooth)" : "Auto";
-    case M_GP22:   return cfg.gp22_reset ? "Shift-Lock-Reset" : "Kabelerkennung";
+    case M_LINK:   return cfg.link == LINK_CABLE ? "Kabel" : "Akku (Bluetooth)";
     case M_OLED:   return oled_name[cfg.oled];
     case M_FLIP:   return cfg.oled_flip ? "ja" : "nein";
     case M_BT:
@@ -188,8 +186,7 @@ static void item_change(int i, int dir) {
         cfg.sleep_tones_off = !cfg.sleep_tones_off;
         if (!cfg.sleep_tones_off) { board_tone_always(500, 80); board_tone_always(800, 80); board_tone_always(1200, 120); }
         break;
-    case M_LINK:   cfg.link = wrap(cfg.link + dir, 0, LINK_COUNT - 1); break;
-    case M_GP22:   cfg.gp22_reset = !cfg.gp22_reset; wire_apply_settings(false); break;
+    case M_LINK:   cfg.link = cfg.link == LINK_CABLE ? LINK_BT : LINK_CABLE; break;
     case M_OLED:   cfg.oled = wrap(cfg.oled + dir, 0, OLED_COUNT - 1); break;   // applied when closing
     case M_FLIP:   cfg.oled_flip = !cfg.oled_flip; apply_display(); break;
     case M_BT:     ble_link_pair_new(); menu_close(); message("Koppeln", "nah an den C64"); return;
@@ -476,10 +473,8 @@ bool ui_tick(const kb_state_t *k) {
         if (oled_is_on() && oled_refresh()) redraw_at = get_absolute_time();
     }
 
-    // display off after the set time - only on the battery: with USB or the cable it stays on
-    if (ext_power) {
-        if (oled_present() && !oled_is_on()) oled_power(true);
-    } else if (oled_is_on() && dim && !menu && absolute_time_diff_us(last_activity, get_absolute_time()) > (int64_t)dim * 1000)
+    // display off after the set time (menu "Display aus", also with USB or the cable - "nie" keeps it on)
+    if (oled_is_on() && dim && !menu && absolute_time_diff_us(last_activity, get_absolute_time()) > (int64_t)dim * 1000)
         oled_power(false);
     if (oled_is_on() && time_reached(redraw_at)) {
         draw();
