@@ -64,7 +64,7 @@
 #include "board.h"
 
 #define PRODUCT     "C64 Keyboard Pico"
-#define FW_VERSION  "0.2.9"
+#define FW_VERSION  "0.2.10-test1"
 #define INFO_PREFIX "c64kbp v"
 
 // The timer runs every 1 ms. The keyboard is scanned every 1 ms with the cable to the
@@ -84,6 +84,14 @@ static absolute_time_t last_use;    // last key, Prev / Next, menu
 static int  sleep_req = -1;          // -1 none, 0 light, 1 dormant: keys released first, then sleep
 static absolute_time_t sleep_at;
 static bool woke;
+// Shift Lock check after the start: the reset pulse in main() is not always enough (Martin,
+// 0.2.9: with the cable, after the C64 was off for a longer time, Shift Lock was sometimes set -
+// the 5 V side then comes up slowly with the C64's supply). For SL_CHECK_MS after the start a
+// held left SHIFT (= the Shift Lock flip-flop, Q3 parallel to the key) gets another reset pulse.
+#define SL_CHECK_MS   3000
+#define SL_PULSES_MAX 5
+static absolute_time_t sl_until, sl_next;
+static uint32_t sl_pulses;
 
 static btstack_timer_source_t tick, led_timer;
 static bool key_log = true;
@@ -230,6 +238,7 @@ static void tick_body(void) {
         usb_out_init();
         ui_init(FW_VERSION, woke);
         last_use = get_absolute_time();
+        sl_until = make_timeout_time_ms(SL_CHECK_MS);
         started = true;
     }
 
@@ -278,6 +287,13 @@ static void tick_body(void) {
                 printf("sleep mode: CTRL + C= + F7\n");
             }
             prev_f7 = f7;
+        }
+        if (!time_reached(sl_until) && sl_pulses < SL_PULSES_MAX && time_reached(sl_next) &&
+            kb_held(&s, C_LSHIFT)) {
+            sl_pulses++;
+            sl_next = make_timeout_time_ms(300);
+            wire_reset_pulse();
+            printf("Shift Lock set after the start - reset pulse %lu\n", (unsigned long)sl_pulses);
         }
         sleep_check(changed || c64_held_count() > 0 || macro_busy() || ui_menu_open() ||
                     board_prev() || board_next());
