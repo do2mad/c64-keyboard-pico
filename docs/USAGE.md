@@ -36,9 +36,9 @@ In normal operation the display (0.91", 128 × 32 pixels) shows:
 
 | Line | Content | Example |
 |---|---|---|
-| top, big | connection | `Pico64` (Bluetooth), `Kabel` (cable), `USB` |
+| top, big | connection | `Pico64` (Bluetooth or cable), `USB` |
 | top right | | `1MHz.de` |
-| third line | details | `Bluetooth 03ec` (coupled Pico64), `Ausgabe PC DE` (USB output) |
+| third line | details | `Bluetooth 03ec` (coupled Pico64), `Kabelverbindung` (cable), `Ausgabe PC DE` (USB output) |
 | bottom | power supply | `Akku 3.92V 80%` (battery), `USB 4.78V`, `Kabel 4.70V` |
 
 Without a connection, the top line shows `Suche Pico64 ...` (searching) or `keine Verbindung`
@@ -60,8 +60,10 @@ connects to it in two ways:
 
 - **Bluetooth:** just switch on. The keyboard looks for its Pico64 and connects by itself, no PIN.
   The display then shows `Pico64`.
-- **Cable:** plug the 4-pin cable into J2 of the keyboard and J3 of the Pico64. Bluetooth switches
-  off and the keyboard reacts as fast as a built-in one (3–5 ms).
+- **Cable:** plug the 4-pin cable (with the adapter, see the [conversion guide](CONVERSION.md#8-cable-to-the-pico64))
+  into J2 of the keyboard and J3 of the Pico64 and choose **"Betrieb: Kabel"** in the menu. Bluetooth
+  is then off and the keyboard reacts as fast as a built-in one (3–5 ms). The display shows `Pico64`
+  and below it `Kabelverbindung`. Back to the battery: "Betrieb: Akku (Bluetooth)".
 
 ### Coupling: binding the keyboard to one C64
 
@@ -73,7 +75,7 @@ several C64 with a Pico64 are in the room.
 2. The display shows `Koppeln: nah an C64` (coupling: close to the C64), the Pico LED flashes fast.
 3. Hold the keyboard **10–40 cm from the C64** you want – closer with the case closed.
 4. After a few seconds the display shows `Gekoppelt Pico64 03ec` (coupled), and the C64 screen shows
-   e.g. `gekoppelt 03ec c64kbp v0.2.8 akku 3.92v 80%`. The four characters after "gekoppelt" identify
+   e.g. `gekoppelt 03ec c64kbp v0.2.9 akku 3.92v 80%`. The four characters after "gekoppelt" identify
    the Pico64.
 
 From then on the distance does not matter. Also after switching off and on, the keyboard only
@@ -102,7 +104,7 @@ keyboard is connected to a computer via USB.
 The display then shows:
 
 ```
- Menue 3/17            ← entry number of total
+ Menue 3/18            ← entry number of total
  LED-Effekt            ← name of the entry
  ▶ 1 Regenbogen 1      ← current value
  Next:Punkt Prev:Wert  ← help (Next: entry, Prev: value)
@@ -139,11 +141,12 @@ display briefly shows "Gespeichert" (saved). The settings survive switching off 
 | 10 | Display aus (display off) | 10 s · **30 s** · 45 s · 1 min · 1.5 min · 2 min · 3 min · 5 min · nie (never) | switch-off time without a key press |
 | 11 | Ruhemodus (sleep mode) | nach (after) 5 min · **10 min** · 20 min · 30 min · nie (never) | on the battery: sleep after this time without keys (section 8) |
 | 12 | Ruhemodus-Toene (sleep tones) | **Ein** · Aus | warning, sleep and wake-up tones – independent of "Ton", switched off only here, on purpose |
-| 13 | Display | keins (none) · **0.91" 128x32** · 0.96" 128x64 · 1.3" SH1106 | display type, applied when the menu closes |
-| 14 | Display drehen (turn display) | **nein** · ja | turned by 180° if the display is mounted the other way round |
-| 15 | Bluetooth | neu koppeln (couple again), shows the coupled Pico64 | Prev = couple again (section 3), the menu closes |
-| 16 | Info | firmware version | display only |
-| 17 | Ende (end) | speichern (save) | Prev = close the menu |
+| 13 | Betrieb (operation) | **Akku (Bluetooth)** (battery) · Kabel (cable) | link to the Pico64; cable: Bluetooth off, no sleep after time (section 3) |
+| 14 | Display | keins (none) · **0.91" 128x32** · 0.96" 128x64 · 1.3" SH1106 | display type, applied when the menu closes |
+| 15 | Display drehen (turn display) | **nein** · ja | turned by 180° if the display is mounted the other way round |
+| 16 | Bluetooth | neu koppeln (couple again), shows the coupled Pico64 | Prev = couple again (section 3), the menu closes |
+| 17 | Info | firmware version | display only |
+| 18 | Ende (end) | speichern (save) | Prev = close the menu |
 
 **LED strip on the battery:** a WS2812B strip draws about 1 mA per LED even when dark, much more when
 lit. For a long battery life choose "Auto" or unplug the strip.
@@ -174,7 +177,7 @@ In VICE choose the positional keymap for a German PC layout.
 
 - **Charging:** via the USB-C socket of the charger module; its LED shows the charging.
 - **Display:** bottom line, e.g. `Akku 3.81V 53%`. Fully charged is about 4.1–4.2 V.
-- **Query on the C64:** CTRL + C= + F1 types version and supply, e.g. `c64kbp v0.2.8 akku 3.92v 80%`.
+- **Query on the C64:** CTRL + C= + F1 types version and supply, e.g. `c64kbp v0.2.9 akku 3.92v 80%`.
 - **Run time** with 5000 mAh (measured): about 73 h with display, 83 h with the display off, without
   LED strip. Much less with the LED strip, see [README](../README.md#power-consumption).
 - **Battery low:** below 3.40 V the keyboard beeps twice and shows `Akku schwach` (battery low).
@@ -222,6 +225,7 @@ Shift Lock latches like on the original and acts like a held SHIFT.
 
 | Problem | Solution |
 |---|---|
+| Nothing arrives over the cable | Menu "Betrieb: Kabel" chosen? Pico64 firmware 0.13.1 or newer? |
 | The keyboard does not connect | Is the Pico64 switched on? Is the keyboard coupled to another Pico64? Then couple again (C= + CTRL while switching on). |
 | Keys land on the computer instead of the C64 | The keyboard is on USB without a connection to the Pico64. Switch on the Pico64 or set "USB-Tastatur: Aus". |
 | The LED strip stays dark | Menu "LED-Streifen: Ein" (not "Auto" on the battery). Is GP26 wired to M2 pin 9? |

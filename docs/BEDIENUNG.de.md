@@ -36,9 +36,9 @@ Im Normalbetrieb zeigt das Display (0,91", 128 × 32 Punkte):
 
 | Zeile | Inhalt | Beispiel |
 |---|---|---|
-| oben, groß | Verbindung | `Pico64` (Bluetooth), `Kabel`, `USB` |
+| oben, groß | Verbindung | `Pico64` (Bluetooth oder Kabel), `USB` |
 | oben rechts | | `1MHz.de` |
-| dritte Zeile | Einzelheiten | `Bluetooth 03ec` (gekoppelter Pico64), `Ausgabe PC DE` (USB) |
+| dritte Zeile | Einzelheiten | `Bluetooth 03ec` (gekoppelter Pico64), `Kabelverbindung`, `Ausgabe PC DE` (USB) |
 | unten | Versorgung | `Akku 3.92V 80%`, `USB 4.78V`, `Kabel 4.70V` |
 
 Solange keine Verbindung besteht, steht oben klein `Suche Pico64 ...` oder `keine Verbindung`.
@@ -60,8 +60,10 @@ verbindet sich damit auf zwei Wegen:
 
 - **Bluetooth:** einfach einschalten. Die Tastatur sucht ihren Pico64 und verbindet sich selbst,
   ohne PIN. Das Display zeigt dann `Pico64`.
-- **Kabel:** das 4-polige Kabel an J2 der Tastatur und J3 des Pico64 stecken. Bluetooth schaltet sich
-  dann ab, und die Tastatur reagiert so schnell wie eine eingebaute (3–5 ms).
+- **Kabel:** das 4-polige Kabel (mit Adapter, siehe [Umbau-Anleitung](UMBAU.de.md#8-kabel-zum-pico64))
+  an J2 der Tastatur und J3 des Pico64 stecken und im Menü **„Betrieb: Kabel“** wählen. Bluetooth ist
+  dann aus, und die Tastatur reagiert so schnell wie eine eingebaute (3–5 ms). Das Display zeigt
+  `Pico64` und darunter `Kabelverbindung`. Zurück zum Akku: „Betrieb: Akku (Bluetooth)“.
 
 ### Koppeln: die Tastatur an einen bestimmten C64 binden
 
@@ -73,7 +75,7 @@ wenn mehrere C64 mit Pico64 im Raum stehen.
 2. Das Display zeigt `Koppeln: nah an C64`, die LED am Pico blinkt schnell.
 3. Die Tastatur **10–40 cm an den gewünschten C64** halten. Bei geschlossenem Gehäuse eher dichter.
 4. Nach wenigen Sekunden zeigt das Display `Gekoppelt Pico64 03ec`. Auf dem C64-Bildschirm erscheint
-   z. B. `gekoppelt 03ec c64kbp v0.2.8 akku 3.92v 80%`. Die vier Zeichen nach „gekoppelt“ sind die
+   z. B. `gekoppelt 03ec c64kbp v0.2.9 akku 3.92v 80%`. Die vier Zeichen nach „gekoppelt“ sind die
    Kennung des Pico64.
 
 Danach ist die Entfernung egal. Die Tastatur verbindet sich auch nach dem Aus- und Einschalten nur
@@ -102,7 +104,7 @@ wenn die Tastatur per USB an einem Rechner hängt.
 Das Display zeigt dann:
 
 ```
- Menue 3/17            ← welcher Punkt von wie vielen
+ Menue 3/18            ← welcher Punkt von wie vielen
  LED-Effekt            ← Name des Menüpunkts
  ▶ 1 Regenbogen 1      ← aktueller Wert
  Next:Punkt Prev:Wert  ← Hilfe
@@ -140,11 +142,12 @@ Ausschalten und bei einem Firmware-Update erhalten.
 | 10 | Display aus | 10 s · **30 s** · 45 s · 1 min · 1,5 min · 2 min · 3 min · 5 min · nie | Abschaltzeit ohne Tastendruck |
 | 11 | Ruhemodus | nach 5 min · **nach 10 min** · nach 20 min · nach 30 min · nie | am Akku ohne Tastendruck in den Ruhemodus (Abschnitt 8) |
 | 12 | Ruhemodus-Toene | **Ein** · Aus | Warn-, Einschlaf- und Wecktöne – unabhängig von „Ton“, nur hier bewusst abschaltbar |
-| 13 | Display | keins · **0,91" 128x32** · 0,96" 128x64 · 1,3" SH1106 | Art des Displays, wird beim Schließen übernommen |
-| 14 | Display drehen | **nein** · ja | um 180° gedreht, falls das Display andersherum eingebaut ist |
-| 15 | Bluetooth | neu koppeln (zeigt den gekoppelten Pico64) | Prev = neu koppeln (Abschnitt 3), das Menü schließt sich dabei |
-| 16 | Info | Firmware-Version | nur Anzeige |
-| 17 | Ende | speichern | Prev = Menü schließen |
+| 13 | Betrieb | **Akku (Bluetooth)** · Kabel | Verbindung zum Pico64; Kabel: Bluetooth aus, kein Ruhemodus nach Zeit (Abschnitt 3) |
+| 14 | Display | keins · **0,91" 128x32** · 0,96" 128x64 · 1,3" SH1106 | Art des Displays, wird beim Schließen übernommen |
+| 15 | Display drehen | **nein** · ja | um 180° gedreht, falls das Display andersherum eingebaut ist |
+| 16 | Bluetooth | neu koppeln (zeigt den gekoppelten Pico64) | Prev = neu koppeln (Abschnitt 3), das Menü schließt sich dabei |
+| 17 | Info | Firmware-Version | nur Anzeige |
+| 18 | Ende | speichern | Prev = Menü schließen |
 
 **LED-Streifen am Akku:** Ein WS2812B-Streifen braucht auch dunkel etwa 1 mA pro LED, leuchtend
 deutlich mehr. Für lange Akkulaufzeit „Auto“ wählen oder den Streifen abziehen.
@@ -178,7 +181,7 @@ Tasten-Protokoll.
 - **Laden:** über die USB-C-Buchse des Lademoduls. Die LED am Modul zeigt den Ladevorgang.
 - **Anzeige:** unten im Display, z. B. `Akku 3.81V 53%`. Voll geladen sind es etwa 4,1–4,2 V.
 - **Abfragen auf dem C64:** CTRL + C= + F1 tippt Version und Versorgung, z. B.
-  `c64kbp v0.2.8 akku 3.92v 80%`.
+  `c64kbp v0.2.9 akku 3.92v 80%`.
 - **Laufzeit** mit 5000 mAh (gemessen): etwa 73 h mit Display, 83 h mit abgeschaltetem Display, ohne
   LED-Streifen. Mit LED-Streifen deutlich weniger, siehe [README](../README.de.md#stromverbrauch).
 - **Akku schwach:** unter 3,40 V piept die Tastatur zweimal und zeigt „Akku schwach“. Unter 3,30 V
@@ -226,6 +229,7 @@ Shift Lock rastet wie beim Original ein und wirkt wie gehaltenes SHIFT.
 
 | Problem | Lösung |
 |---|---|
+| Am Kabel kommt nichts an | Menü „Betrieb: Kabel“ gewählt? Pico64-Firmware ab 0.13.1? |
 | Tastatur verbindet sich nicht | Ist der Pico64 eingeschaltet? Ist sie mit einem anderen Pico64 gekoppelt? Dann neu koppeln (C= + CTRL beim Einschalten). |
 | Tasten landen im Rechner statt im C64 | Die Tastatur hängt am USB und hat keine Verbindung zum Pico64. Pico64 einschalten oder „USB-Tastatur: Aus“. |
 | LED-Streifen bleibt dunkel | Menü „LED-Streifen: Ein“ (am Akku nicht „Auto“). Ist GP26 mit M2 Pin 9 verbunden? |

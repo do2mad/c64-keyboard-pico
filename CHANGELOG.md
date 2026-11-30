@@ -2,6 +2,24 @@
 
 C64 Keyboard Pico. Neueste Version zuerst.
 
+## v0.2.9 – 2026-11-30
+
+### Deutsch
+
+- **Shift Lock nach dem Einschalten immer aus:** Der TL7705 auf Svens Platine löscht das Shift-Lock-Flipflop beim Einschalten nicht zuverlässig, wenn man nach kurzer Pause wieder einschaltet (C7 noch geladen). Die Firmware zieht jetzt gleich nach dem Einschalten der 5 V `!C64RES` für 20 ms über **GP22** auf Low – auch nach dem Aufwachen aus dem Ruhemodus. Idee von Sven Petersen.
+- **Kabel geändert:** J2 Pin 2 geht **nicht mehr zum Pico64**, sondern an **M2 Pin 11** (`!C64RES`) auf Svens Platine, am einfachsten mit einem kleinen Adapter im Kabel. Die bisherige Kabelerkennung über GP22 entfällt.
+- **Neuer Menüpunkt „Betrieb“:** Akku (Bluetooth) oder Kabel. Mit „Kabel“ ist Bluetooth aus, kein Ruhemodus nach Zeit, das Display zeigt `Pico64` / `Kabelverbindung`. Die Akku-leer-Abschaltung bleibt auch dann aktiv.
+- Das Display wird alle 3 s neu eingerichtet, solange es an ist (das Modul startet bei einem Einbruch der 5 V neu und blieb dann dunkel).
+- Umbauanleitung: der Entladewiderstand am zweiten Schalterpol ist gestrichen – er belastete am Kabel die ohnehin knappe Versorgung (Display aus, Shift Lock an, ungewolltes Menü). Stattdessen C4 entfernen oder durch 100 µF ersetzen.
+
+### English
+
+- **Shift Lock always off after switching on:** the TL7705 on Sven's PCB does not reliably clear the Shift Lock flip-flop when switched on again after a short break (C7 still charged). The firmware now pulls `!C64RES` low for 20 ms through **GP22** right after switching on the 5 V – also after waking up from the sleep mode. Idea by Sven Petersen.
+- **Cable changed:** J2 pin 2 **no longer goes to the Pico64** but to **M2 pin 11** (`!C64RES`) of Sven's PCB, easiest with a small adapter in the cable. The cable detection through GP22 is gone.
+- **New menu entry "Betrieb":** battery (Bluetooth) or cable. With "Kabel" Bluetooth is off, no sleep after time, the display shows `Pico64` / `Kabelverbindung`. The battery-empty shut-off stays active.
+- The display is set up again every 3 s while it is on (the module restarts on a dip of the 5 V and stayed dark).
+- Conversion guide: the discharge resistor on the second switch pole is gone – on the cable it loaded the already low supply (display off, Shift Lock on, unwanted menu). Remove C4 or replace it with 100 µF instead.
+
 ## v0.2.8 – 2026-11-30
 
 ### Deutsch

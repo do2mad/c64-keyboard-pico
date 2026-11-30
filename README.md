@@ -14,7 +14,7 @@ C64 Keyboard ──J1 cable──> Pico 2 W (CBM2 PCB) ──Bluetooth or cable 
 
 ![C64 Keyboard with Pico 2 W](docs/images/top.jpg)
 
-> **Status v0.2.8:** built and tested on Martin's keyboard: Bluetooth to the Pico64 with coupling,
+> **Status v0.2.9:** built and tested on Martin's keyboard: Bluetooth to the Pico64 with coupling,
 > USB keyboard, display with menu, speaker, LED strip, battery with sleep mode. Coupling with several Pico64 in the
 > same room is not tried yet.
 
@@ -28,7 +28,9 @@ C64 Keyboard ──J1 cable──> Pico 2 W (CBM2 PCB) ──Bluetooth or cable 
 ## Features
 
 - **Bluetooth** to a [Pico64 Keyboard](https://github.com/do2mad/pico64-keyboard) (or BT-64 / Blue-64) – no PIN, **coupled to exactly one Pico64**
-- **Cable** to the Pico64 (J2 of the CBM2 PCB → Pico64 J3): 3–5 ms latency, powered by the C64, Bluetooth off
+- **Cable** to the Pico64 (J2 of the CBM2 PCB → Pico64 J3, pin 2 to M2 pin 11 instead of the Pico64): 3–5 ms
+  latency, powered by the C64, Bluetooth off – choose "Betrieb: Kabel" in the menu
+- **Shift Lock** always off after switching on (from 0.2.9: reset pulse through GP22 on `!C64RES`)
 - **USB keyboard** for MiSTer (C64 core), PC and Mac (German / US) and **VICE** (positional)
 - **Battery** (LiPo + TP4056 charger on the CBM2 PCB) with voltage display, power saving and
   **sleep mode** (from 0.2.8: after 10 min without keys, with a warning tone; any letter key wakes it)
@@ -46,7 +48,7 @@ In detail with all menu entries: **[user guide](docs/USAGE.md)**
 |---|---|
 | Prev / Next | LED effect − / + (only while the LED strip is lit), or emulator keys (see menu) |
 | hold Prev + Next 1 s | open / close the menu |
-| CTRL + C= + F1 | types version and supply, e.g. `c64kbp v0.2.8 akku 3.92v 80%` |
+| CTRL + C= + F1 | types version and supply, e.g. `c64kbp v0.2.9 akku 3.92v 80%` |
 | CTRL + C= + F7 | sleep right now (on the battery), a letter key wakes it up |
 | C= + CTRL while switching on | forget the coupled Pico64 and couple again (see below) |
 | RESTORE + F1 / F2 / F3 / F5 / F7 / F8 | USB output: MiSTer / VICE / PC DE / PC US / Mac DE / Mac US |
@@ -73,6 +75,9 @@ The menu texts are German.
 | Ton (sound) | **Ein** · Aus |
 | Startmelodie | **Jingle** · kurz (short) |
 | Display aus (display off) | after 10 s · **30 s** · 45 s · 1 min · 1.5 min · 2 min · 3 min · 5 min · never |
+| Ruhemodus (sleep mode) | after 5 min · **10 min** · 20 min · 30 min · never (battery only) |
+| Ruhemodus-Toene (sleep tones) | **Ein** · Aus (warning, sleep, wake-up tones, independent of "Ton") |
+| Betrieb (operation) | **Akku (Bluetooth)** (battery) · Kabel (cable) |
 | Display | none · **0.91" 128x32** · 0.96" 128x64 · 1.3" SH1106 |
 | Display drehen | turned 180°: no · yes |
 | Bluetooth | couple again (shows the coupled Pico64, e.g. `3f2a`) |
@@ -108,7 +113,7 @@ even with several Pico64 in the room.
    shows "Koppeln: nah an C64", the Pico LED flashes fast. Only a Pico64 close by is taken, the
    strongest one wins.
 3. Coupled: the display shows "Gekoppelt Pico64 3f2a", and the C64 shows e.g.
-   `gekoppelt 3f2a c64kbp v0.2.8 akku 3.92v 80%` (address, firmware, supply).
+   `gekoppelt 3f2a c64kbp v0.2.9 akku 3.92v 80%` (address, firmware, supply).
 
 This prevents mix-ups but is no lock: the app or other devices can still connect to the Pico64.
 
@@ -133,8 +138,9 @@ TL7705 stays.
 | – | GP26 | 31 | M2 pin 9 | LED strip (own wire) |
 | – | XL63070 5.0 V / GND | – / 38 | M2 pin 21 / pins 3 + 23 | +5V / GND |
 
-Pin 22 of the carrier's J1 is not connected. On the carrier itself: GP22 = cable detect and GP28 =
-cable data (J2 to the Pico64).
+Pin 22 of the carrier's J1 is not connected. On the carrier itself: GP22 = Shift Lock reset (J2 pin 2
+→ M2 pin 11 `!C64RES`), GP27 = EN of the XL63070 (5 V on/off, sleep mode) and GP28 = cable data (J2 to
+the Pico64).
 
 ## Firmware
 

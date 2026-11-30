@@ -18,6 +18,8 @@
 //   !r    Bluetooth: disconnect and search again
 //   !u    USB keyboard output, !u0..!u5 choose it (see usb_out.c)
 //   !v    supply voltage
+// Menu "Betrieb": Akku (Bluetooth) or Kabel (cable to the Pico64, J2-2 goes to M2 pin 11 = Shift
+// Lock reset, see wire.c).
 //   !z    sleep now (dormant), !zl light sleep (for measuring), !zt<min> sleep time 1..60 (test)
 //
 // Sleep mode (on the battery only - not with USB or the cable): after 5 / 10 / 20 / 30 min
@@ -62,7 +64,7 @@
 #include "board.h"
 
 #define PRODUCT     "C64 Keyboard Pico"
-#define FW_VERSION  "0.2.9-test8"
+#define FW_VERSION  "0.2.9"
 #define INFO_PREFIX "c64kbp v"
 
 // The timer runs every 1 ms. The keyboard is scanned every 1 ms with the cable to the

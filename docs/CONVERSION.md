@@ -17,7 +17,7 @@ for the Pico64.
  └──────────────────────────────────────────────┘  + 5 V/GND  └──────────────────────────────┘
 ```
 
-> Tested with firmware v0.2.8: Bluetooth to the Pico64, USB keyboard, display, speaker, LED strip.
+> Tested with firmware v0.2.9: Bluetooth to the Pico64, USB keyboard, display, speaker, LED strip.
 > The pin assignment comes from Sven's Eagle files Rev. 2. Still, **check every connection with a
 > multimeter (continuity) before switching on for the first time** – the tables name a part to
 > measure against.
@@ -118,7 +118,7 @@ neighbouring parts, so it holds whether you look from the top or from the bottom
 | 8 | 5 | SND_OUT (speaker) | **yes** |
 | 9 | 6 | RGBOUT (LED strip) | **yes** |
 | 10 | 7 | !INT (PCF8575) | – |
-| 11 | 8 | !C64RES (done by the TL7705) | – |
+| 11 | 8 | !C64RES (done by the TL7705) | **yes** (Shift Lock reset, via J2 pin 2 to GP22, see section 8) |
 | 12 | 9 | PWRLED | – |
 | 13 | 10 | !EXROM | – |
 | 14 | 16 | KSW_A15 | – |
@@ -284,17 +284,29 @@ or high impedance, never driven high.
 ## 8. Cable to the Pico64
 
 J2 of the carrier → J3 of the [Pico64 PCB V2](https://github.com/do2mad/pico64-keyboard), JST-XH
-4 pins, **1:1** (like the CBM2 Keyboard):
+4 pins. **Pin 2 does not go to the Pico64** but to **M2 pin 11** of Sven's PCB:
 
-| Pin | Function |
-|---|---|
-| 1 | data (keyboard GP28 via R1 330 Ω → Pico64 GP17) |
-| 2 | cable detect (keyboard GP22, tied to GND in the Pico64) |
-| 3 | power from the C64 (Pico64 VSYS → D2 → keyboard VSYS) |
-| 4 | GND |
+| J2 pin | Function | goes to |
+|---|---|---|
+| 1 | data (keyboard GP28 via R1 330 Ω) | Pico64 J3 pin 1 (GP17) |
+| 2 | **Shift Lock reset** (keyboard GP22) | **M2 pin 11** (`!C64RES`) on Sven's PCB – **not** to the Pico64 |
+| 3 | power from the C64 (Pico64 VSYS → D2 → keyboard VSYS) | Pico64 J3 pin 3 |
+| 4 | GND | Pico64 J3 pin 4 |
 
-Pico64 firmware 0.13.1 or newer. With the cable, Bluetooth is off, the keyboard is powered by the
-C64 and the latency is 3–5 ms.
+The easiest way is a small **adapter in the cable**: a wire from J2 pin 2 to M2 pin 11, pins 1, 3 and
+4 straight on to the Pico64. No trace has to be cut on the carrier (built this way in Martin's
+keyboard).
+
+**Why:** at power-up the TL7705 on Sven's PCB clears the Shift Lock flip-flop (74HC74) through
+`!C64RES`. Switched on again after a short break, its timing capacitor C7 is still charged, the reset
+is too short and Shift Lock is set. So from firmware 0.2.9 the Pico pulls `!C64RES` low for 20 ms
+through GP22 right after switching on the 5 V – Shift Lock is always off afterwards (also after
+waking up from the sleep mode). Idea by Sven Petersen. If pin 2 went to the Pico64, `!C64RES` would
+be tied to GND there and Shift Lock would not work any more.
+
+**Cable or battery is chosen in the menu "Betrieb"** (Kabel / Akku (Bluetooth)) – the cable is not
+detected automatically. Pico64 firmware 0.13.1 or newer. With the cable, Bluetooth is off, the
+keyboard is powered by the C64 and the latency is 3–5 ms.
 
 ## 9. First start
 
@@ -313,7 +325,7 @@ C64 and the latency is 3–5 ms.
 6. **Menu:** hold Prev + Next for 1 s. So that nothing gets typed into other windows while testing
    on the computer: "USB-Tastatur: Aus".
 7. **Coupling:** hold C= + CTRL while switching on, hold the keyboard 10–40 cm from the C64 with the
-   Pico64. It then types e.g. `gekoppelt 3f2a c64kbp v0.2.8 akku 3.92v 80%`.
+   Pico64. It then types e.g. `gekoppelt 3f2a c64kbp v0.2.9 akku 3.92v 80%`.
 
 ## 10. Pico 2 W pin assignment
 
@@ -330,7 +342,7 @@ C64 and the latency is 3–5 ms.
 | 9 | GP6 | COL6 | | 32 | GP27 | EN of the XL63070 (recommended, 100 kΩ to GND) |
 | 10 | GP7 | COL7 | | 31 | GP26 | LED strip |
 | 11 | GP8 | ROW0 | | 30 | RUN | – |
-| 12 | GP9 | ROW1 | | 29 | GP22 | cable detect (J2 pin 2) |
+| 12 | GP9 | ROW1 | | 29 | GP22 | Shift Lock reset (J2 pin 2 → M2 pin 11) |
 | 13 | GND | | | 28 | GND | |
 | 14 | GP10 | ROW2 | | 27 | GP21 | SCL (OLED) |
 | 15 | GP11 | ROW3 | | 26 | GP20 | SDA (OLED) |

@@ -16,7 +16,7 @@ nur abgezogen. Der **Raspberry Pi Pico 2 W** sitzt auf einer
  └──────────────────────────────────────────────┘  + 5 V/GND  └──────────────────────────────┘
 ```
 
-> Getestet mit Firmware v0.2.8: Bluetooth zum Pico64, USB-Tastatur, Display, Lautsprecher,
+> Getestet mit Firmware v0.2.9: Bluetooth zum Pico64, USB-Tastatur, Display, Lautsprecher,
 > LED-Streifen. Die Belegung stammt aus Svens Eagle-Dateien Rev. 2. Trotzdem **jede Verbindung vor
 > dem ersten Einschalten mit dem Multimeter (Durchgang) prüfen**. Die Tabellen nennen dafür
 > jeweils ein Bauteil zum Gegenmessen.
@@ -118,7 +118,7 @@ sich auf Nachbarbauteile und gilt deshalb von oben wie von unten gesehen.
 | 8 | 5 | SND_OUT (Lautsprecher) | **ja** |
 | 9 | 6 | RGBOUT (LED-Streifen) | **ja** |
 | 10 | 7 | !INT (PCF8575) | – |
-| 11 | 8 | !C64RES (macht der TL7705) | – |
+| 11 | 8 | !C64RES (macht der TL7705) | **ja** (Shift-Lock-Reset, über J2 Pin 2 an GP22, siehe Abschnitt 8) |
 | 12 | 9 | PWRLED | – |
 | 13 | 10 | !EXROM | – |
 | 14 | 16 | KSW_A15 | – |
@@ -284,17 +284,29 @@ wie Open Collector: Low oder hochohmig, nie aktiv High.
 ## 8. Kabel zum Pico64
 
 J2 der Trägerplatine → J3 der [Pico64-Platine V2](https://github.com/do2mad/pico64-keyboard),
-JST-XH 4-polig, **1:1** (wie beim CBM2 Keyboard):
+JST-XH 4-polig. **Pin 2 geht nicht zum Pico64**, sondern an **M2 Pin 11** von Svens Platine:
 
-| Pin | Funktion |
-|---|---|
-| 1 | Daten (Tastatur GP28 über R1 330 Ω → Pico64 GP17) |
-| 2 | Kabel-Erkennung (Tastatur GP22, im Pico64 auf GND) |
-| 3 | Strom vom C64 (Pico64 VSYS → D2 → VSYS der Tastatur) |
-| 4 | GND |
+| J2-Pin | Funktion | geht an |
+|---|---|---|
+| 1 | Daten (Tastatur GP28 über R1 330 Ω) | Pico64 J3 Pin 1 (GP17) |
+| 2 | **Shift-Lock-Reset** (Tastatur GP22) | **M2 Pin 11** (`!C64RES`) auf Svens Platine – **nicht** zum Pico64 |
+| 3 | Strom vom C64 (Pico64 VSYS → D2 → VSYS der Tastatur) | Pico64 J3 Pin 3 |
+| 4 | GND | Pico64 J3 Pin 4 |
 
-Pico64-Firmware ab 0.13.1. Mit Kabel ist Bluetooth aus, die Tastatur wird vom C64 versorgt, und
-die Verzögerung liegt bei 3–5 ms.
+Am einfachsten ist ein kleiner **Adapter im Kabel**: J2 Pin 2 per Draht an M2 Pin 11, Pin 1, 3 und
+4 1:1 weiter zum Pico64. So muss auf der Trägerplatine keine Leiterbahn aufgetrennt werden (so bei
+Martins Tastatur).
+
+**Warum:** Der TL7705 auf Svens Platine löscht beim Einschalten über `!C64RES` das Shift-Lock-Flipflop
+(74HC74). Schaltet man nach kurzer Pause wieder ein, ist sein Zeitkondensator C7 noch geladen, der
+Reset fällt zu kurz aus, und Shift Lock ist gesetzt. Ab Firmware 0.2.9 zieht der Pico deshalb gleich
+nach dem Einschalten der 5 V `!C64RES` für 20 ms über GP22 auf Low – Shift Lock ist danach immer aus
+(auch nach dem Aufwachen aus dem Ruhemodus). Idee von Sven Petersen. Ginge Pin 2 zum Pico64, läge
+`!C64RES` dort auf GND und Shift Lock würde nicht mehr funktionieren.
+
+**Kabel oder Akku wählt man im Menü „Betrieb“** (Kabel / Akku (Bluetooth)) – das Kabel wird nicht
+automatisch erkannt. Pico64-Firmware ab 0.13.1. Mit Kabel ist Bluetooth aus, die Tastatur wird vom
+C64 versorgt, und die Verzögerung liegt bei 3–5 ms.
 
 ## 9. Erste Inbetriebnahme
 
@@ -313,7 +325,7 @@ die Verzögerung liegt bei 3–5 ms.
 6. **Menü:** Prev + Next 1 s halten. Damit beim Testen am Mac nichts in andere Fenster getippt wird:
    „USB-Tastatur: Aus“.
 7. **Koppeln:** C= + CTRL beim Einschalten halten, die Tastatur 10–40 cm an den C64 mit dem Pico64
-   halten. Danach tippt sie z. B. `gekoppelt 3f2a c64kbp v0.2.8 akku 3.92v 80%`.
+   halten. Danach tippt sie z. B. `gekoppelt 3f2a c64kbp v0.2.9 akku 3.92v 80%`.
 
 ## 10. Pinbelegung des Pico 2 W
 
@@ -330,7 +342,7 @@ die Verzögerung liegt bei 3–5 ms.
 | 9 | GP6 | COL6 | | 32 | GP27 | EN des XL63070 (empfohlen, 100 kΩ nach GND) |
 | 10 | GP7 | COL7 | | 31 | GP26 | LED-Streifen |
 | 11 | GP8 | ROW0 | | 30 | RUN | – |
-| 12 | GP9 | ROW1 | | 29 | GP22 | Kabel-Erkennung (J2 Pin 2) |
+| 12 | GP9 | ROW1 | | 29 | GP22 | Shift-Lock-Reset (J2 Pin 2 → M2 Pin 11) |
 | 13 | GND | | | 28 | GND | |
 | 14 | GP10 | ROW2 | | 27 | GP21 | SCL (OLED) |
 | 15 | GP11 | ROW3 | | 26 | GP20 | SDA (OLED) |

@@ -14,7 +14,7 @@ C64 Keyboard ──J1-Kabel──> Pico 2 W (CBM2-Platine) ──Bluetooth oder 
 
 ![C64 Keyboard mit Pico 2 W](docs/images/top.jpg)
 
-> **Stand v0.2.8:** an Martins Tastatur aufgebaut und getestet: Bluetooth zum Pico64 mit Koppeln,
+> **Stand v0.2.9:** an Martins Tastatur aufgebaut und getestet: Bluetooth zum Pico64 mit Koppeln,
 > USB-Tastatur, Display mit Menü, Lautsprecher, LED-Streifen, Akku mit Ruhemodus. Das Koppeln mit mehreren Pico64
 > im selben Raum ist noch nicht ausprobiert.
 
@@ -28,7 +28,9 @@ C64 Keyboard ──J1-Kabel──> Pico 2 W (CBM2-Platine) ──Bluetooth oder 
 ## Funktionen
 
 - **Bluetooth** zum [Pico64 Keyboard](https://github.com/do2mad/pico64-keyboard) (oder BT-64 / Blue-64) – ohne PIN, **gekoppelt an genau einen Pico64**
-- **Kabel** zum Pico64 (J2 der CBM2-Platine → Pico64 J3): 3–5 ms Verzögerung, Strom vom C64, Bluetooth aus
+- **Kabel** zum Pico64 (J2 der CBM2-Platine → Pico64 J3, Pin 2 an M2 Pin 11 statt zum Pico64): 3–5 ms
+  Verzögerung, Strom vom C64, Bluetooth aus – im Menü „Betrieb: Kabel“ wählen
+- **Shift Lock** nach dem Einschalten immer aus (ab 0.2.9: Reset-Impuls über GP22 an `!C64RES`)
 - **USB-Tastatur** für MiSTer (C64-Core), PC und Mac (deutsch / US) und **VICE** (positionsgleich)
 - **Akku** (LiPo + Lademodul TP4056 auf der CBM2-Platine) mit Spannungsanzeige, Stromsparen und
   **Ruhemodus** (ab 0.2.8: nach 10 min ohne Taste, mit Warnton; Aufwecken mit jeder Buchstabentaste)
@@ -46,7 +48,7 @@ Ausführlich mit allen Menüpunkten: **[Bedienungsanleitung](docs/BEDIENUNG.de.m
 |---|---|
 | Prev / Next | LED-Effekt − / + (nur wenn der LED-Streifen leuchtet), oder Emulator-Tasten (siehe Menü) |
 | Prev + Next 1 s halten | Menü öffnen / schließen |
-| CTRL + C= + F1 | tippt Version und Versorgung, z. B. `c64kbp v0.2.8 akku 3.92v 80%` |
+| CTRL + C= + F1 | tippt Version und Versorgung, z. B. `c64kbp v0.2.9 akku 3.92v 80%` |
 | CTRL + C= + F7 | sofort in den Ruhemodus (am Akku), Aufwecken mit einer Buchstabentaste |
 | C= + CTRL beim Einschalten | gekoppelten Pico64 vergessen und neu koppeln (siehe unten) |
 | RESTORE + F1 / F2 / F3 / F5 / F7 / F8 | USB-Ausgabe: MiSTer / VICE / PC DE / PC US / Mac DE / Mac US |
@@ -72,6 +74,9 @@ Ausführlich mit allen Menüpunkten: **[Bedienungsanleitung](docs/BEDIENUNG.de.m
 | Ton | **Ein** · Aus |
 | Startmelodie | **Jingle** („Are you keeping up with the Commodore?“, wie in Svens Firmware) · kurz |
 | Display aus | nach 10 s · **30 s** · 45 s · 1 min · 1,5 min · 2 min · 3 min · 5 min · nie |
+| Ruhemodus | nach 5 min · **10 min** · 20 min · 30 min · nie (nur am Akku) |
+| Ruhemodus-Toene | **Ein** · Aus (Warn-, Einschlaf-, Wecktöne, unabhängig von „Ton“) |
+| Betrieb | **Akku (Bluetooth)** · Kabel |
 | Display | keins · **0,91" 128x32** · 0,96" 128x64 · 1,3" SH1106 |
 | Display drehen | nein · ja |
 | Bluetooth | neu koppeln (zeigt den gekoppelten Pico64, z. B. `3f2a`) |
@@ -107,7 +112,7 @@ weg, auch wenn mehrere Pico64 im Raum sind.
    Das Display zeigt „Koppeln: nah an C64“, die LED am Pico blinkt schnell. Genommen wird nur ein
    Pico64 in der Nähe, der stärkste gewinnt.
 3. Gekoppelt: Das Display zeigt „Gekoppelt Pico64 3f2a“, und auf dem C64 erscheint z. B.
-   `gekoppelt 3f2a c64kbp v0.2.8 akku 3.92v 80%` (Adresse, Firmware, Versorgung).
+   `gekoppelt 3f2a c64kbp v0.2.9 akku 3.92v 80%` (Adresse, Firmware, Versorgung).
 
 Das schützt vor Verwechslungen, ist aber keine Sperre: Die App oder andere Geräte können sich weiter
 mit dem Pico64 verbinden.
@@ -134,7 +139,8 @@ VSYS 5,0 V für Svens Platine, deshalb bleibt der TL7705 drin.
 | – | XL63070 5,0 V / GND | – / 38 | M2 Pin 21 / Pin 3 + 23 | +5V / GND |
 
 J1 Pin 22 der Trägerplatine ist nicht angeschlossen. Auf der Trägerplatine selbst: GP22 =
-Kabel-Erkennung und GP28 = Kabel-Daten (J2 zum Pico64).
+Shift-Lock-Reset (J2 Pin 2 → M2 Pin 11 `!C64RES`), GP27 = EN des XL63070 (5 V an/aus, Ruhemodus) und
+GP28 = Kabel-Daten (J2 zum Pico64).
 
 ## Firmware
 
