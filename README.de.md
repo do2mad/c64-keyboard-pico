@@ -21,9 +21,14 @@ C64 Keyboard ──J1-Kabel──> Pico 2 W (CBM2-Platine) ──Bluetooth oder 
 | | |
 |---|---|
 | ![Innenleben](docs/images/inside.jpg) | ![Rückseite](docs/images/back.jpg) |
-| Innen: Trägerplatine mit Pico 2 W und Lademodul, XL63070 (links), Akku 5000 mAh | Rückseite: Schalter Ein/Aus, USB des Pico 2 W, USB-C zum Laden |
+| Innen: Trägerplatine mit Pico 2 W und Lademodul, XL63070 (links), Akku 5000 mAh, Schalter und Buchsen nach außen geführt | Rückseite: Buchse fürs Kabel zum Pico64, Anschluss LED-Streifen, Schalter Ein/Aus, USB des Pico 2 W, USB-C zum Laden |
 | ![Display](docs/images/display.jpg) | ![Meldung auf dem C64](docs/images/display-messages.jpg) |
 | Display: verbunden mit Pico64 `03ec`, Akkustand | Auf dem C64: Meldung nach dem Koppeln und CTRL + C= + F1 |
+
+![LED-Streifen zur Demo](docs/images/led-demo.jpg)
+
+*Zur Demo ein kurzer WS2812B-Streifen am Anschluss auf der Rückseite (Effekt Regenbogen). Am Akku ist der Streifen
+ab Werk aus, siehe Menü „LED-Streifen“ und [Stromverbrauch](#stromverbrauch).*
 
 ## Funktionen
 

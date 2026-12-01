@@ -21,9 +21,14 @@ C64 Keyboard ──J1 cable──> Pico 2 W (CBM2 PCB) ──Bluetooth or cable 
 | | |
 |---|---|
 | ![Inside](docs/images/inside.jpg) | ![Back](docs/images/back.jpg) |
-| Inside: carrier with Pico 2 W and charger, XL63070 (left), 5000 mAh battery | Back: on/off switch, USB of the Pico 2 W, USB-C for charging |
+| Inside: carrier with Pico 2 W and charger, XL63070 (left), 5000 mAh battery, switch and sockets led to the outside | Back: socket for the cable to the Pico64, LED strip connector, on/off switch, USB of the Pico 2 W, USB-C for charging |
 | ![Display](docs/images/display.jpg) | ![Message on the C64](docs/images/display-messages.jpg) |
 | Display: connected to Pico64 `03ec`, battery level | On the C64: message after coupling and CTRL + C= + F1 |
+
+![LED strip demo](docs/images/led-demo.jpg)
+
+*For a demo, a short WS2812B strip on the connector at the back (rainbow effect). On the battery the strip is off by
+default, see the menu "LED-Streifen" and [power consumption](#power-consumption).*
 
 ## Features
 
