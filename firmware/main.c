@@ -64,7 +64,7 @@
 #include "board.h"
 
 #define PRODUCT     "C64 Keyboard Pico"
-#define FW_VERSION  "0.2.11-test1"
+#define FW_VERSION  "0.2.11-test2"
 #define INFO_PREFIX "c64kbp v"
 
 // The timer runs every 1 ms. The keyboard is scanned every 1 ms with the cable to the
@@ -114,7 +114,7 @@ static void log_keys(const kb_state_t *s) {
 
 // typed with CTRL + C= + F1, e.g. "c64kbp v0.1.0 akku 3.92v 80%"
 static const char *info_text(void) {
-    static char buf[48];
+    static char buf[56];
     snprintf(buf, sizeof(buf), INFO_PREFIX FW_VERSION " %s\n", battery_text(wire_powered()));   // \n: SHIFT + RETURN
     return buf;
 }
@@ -302,7 +302,7 @@ static void tick_body(void) {
         static absolute_time_t coupled_at;
         if (ble_link_take_coupled()) { coupled_msg = true; coupled_at = make_timeout_time_ms(800); ui_coupled(); }
         if (coupled_msg && time_reached(coupled_at) && ble_link_ready() && !macro_busy() && !hold) {
-            static char msg[96];             // macro_start() types at most 47 characters
+            static char msg[96];             // macro_start() types at most 63 characters
             snprintf(msg, sizeof(msg), "gekoppelt %s %s", ble_link_partner_short(), info_text());
             if (macro_start(msg)) { coupled_msg = false; if (key_log) printf("macro: %s\n", msg); }
         }
