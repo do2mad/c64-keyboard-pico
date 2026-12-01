@@ -16,7 +16,7 @@ nur abgezogen. Der **Raspberry Pi Pico 2 W** sitzt auf einer
  └──────────────────────────────────────────────┘  + 5 V/GND  └──────────────────────────────┘
 ```
 
-> Getestet mit Firmware v0.2.10: Bluetooth zum Pico64, USB-Tastatur, Display, Lautsprecher,
+> Getestet mit Firmware v0.2.11: Bluetooth zum Pico64, USB-Tastatur, Display, Lautsprecher,
 > LED-Streifen. Die Belegung stammt aus Svens Eagle-Dateien Rev. 2. Trotzdem **jede Verbindung vor
 > dem ersten Einschalten mit dem Multimeter (Durchgang) prüfen**. Die Tabellen nennen dafür
 > jeweils ein Bauteil zum Gegenmessen.
@@ -328,7 +328,7 @@ C64 versorgt, und die Verzögerung liegt bei 3–5 ms.
 6. **Menü:** Prev + Next 1 s halten. Damit beim Testen am Mac nichts in andere Fenster getippt wird:
    „USB-Tastatur: Aus“.
 7. **Koppeln:** C= + CTRL beim Einschalten halten, die Tastatur 10–40 cm an den C64 mit dem Pico64
-   halten. Danach tippt sie z. B. `gekoppelt 3f2a c64kbp v0.2.10 akku 3.92v 80%`.
+   halten. Danach tippt sie z. B. `gekoppelt 3f2a c64kbp v0.2.11 akku 3.92v 80%`.
 
 ## 10. Pinbelegung des Pico 2 W
 

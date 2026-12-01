@@ -17,7 +17,7 @@ for the Pico64.
  └──────────────────────────────────────────────┘  + 5 V/GND  └──────────────────────────────┘
 ```
 
-> Tested with firmware v0.2.10: Bluetooth to the Pico64, USB keyboard, display, speaker, LED strip.
+> Tested with firmware v0.2.11: Bluetooth to the Pico64, USB keyboard, display, speaker, LED strip.
 > The pin assignment comes from Sven's Eagle files Rev. 2. Still, **check every connection with a
 > multimeter (continuity) before switching on for the first time** – the tables name a part to
 > measure against.
@@ -327,7 +327,7 @@ keyboard is powered by the C64 and the latency is 3–5 ms.
 6. **Menu:** hold Prev + Next for 1 s. So that nothing gets typed into other windows while testing
    on the computer: "USB-Tastatur: Aus".
 7. **Coupling:** hold C= + CTRL while switching on, hold the keyboard 10–40 cm from the C64 with the
-   Pico64. It then types e.g. `gekoppelt 3f2a c64kbp v0.2.10 akku 3.92v 80%`.
+   Pico64. It then types e.g. `gekoppelt 3f2a c64kbp v0.2.11 akku 3.92v 80%`.
 
 ## 10. Pico 2 W pin assignment
 

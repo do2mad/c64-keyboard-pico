@@ -75,7 +75,7 @@ several C64 with a Pico64 are in the room.
 2. The display shows `Koppeln: nah an C64` (coupling: close to the C64), the Pico LED flashes fast.
 3. Hold the keyboard **10–40 cm from the C64** you want – closer with the case closed.
 4. After a few seconds the display shows `Gekoppelt Pico64 03ec` (coupled), and the C64 screen shows
-   e.g. `gekoppelt 03ec c64kbp v0.2.10 akku 3.92v 80%`. The four characters after "gekoppelt" identify
+   e.g. `gekoppelt 03ec c64kbp v0.2.11 akku 3.92v 80%`. The four characters after "gekoppelt" identify
    the Pico64.
 
 From then on the distance does not matter. Also after switching off and on, the keyboard only
@@ -177,7 +177,8 @@ In VICE choose the positional keymap for a German PC layout.
 
 - **Charging:** via the USB-C socket of the charger module; its LED shows the charging.
 - **Display:** bottom line, e.g. `Akku 3.81V 53%`. Fully charged is about 4.1–4.2 V.
-- **Query on the C64:** CTRL + C= + F1 types version and supply, e.g. `c64kbp v0.2.10 akku 3.92v 80%`.
+- **Query on the C64:** CTRL + C= + F1 types version and supply (the cursor then stands at the start
+  of the next line), e.g. `c64kbp v0.2.11 akku 3.92v 80%`.
 - **Run time** with 5000 mAh (measured): about 73 h with display, 83 h with the display off, without
   LED strip. Much less with the LED strip, see [README](../README.md#power-consumption).
 - **Battery low:** below 3.40 V the keyboard beeps twice and shows `Akku schwach` (battery low).
@@ -215,6 +216,9 @@ would be useless. To get rid of them, switch them off on purpose with "Ruhemodus
 | hold C= + CTRL while switching on | couple again |
 | CTRL + C= + F1 | type version and battery level on the C64 |
 | CTRL + C= + F7 | sleep right now (on the battery) |
+| CTRL + C= + F3 | type the Pico64's info on the C64 (Pico64 0.15.0 or newer) |
+| CTRL + C= + F5 | the Pico64's kernal switching on / off (Pico64 0.15.0 or newer) |
+| RESTORE + 1 … 8 / hold RESTORE 1.5 s / 3 s | choose a kernal / reset / hard reset (Pico64 0.15.0 or newer, switched on there) |
 | letter / digit key | wake up from the sleep mode |
 | RESTORE + F1 / F2 / F3 / F5 / F7 / F8 | choose the USB output (USB only) |
 | hold RESTORE 1.5 s / 3 s | soft / hard reset in VICE (USB output VICE only) |

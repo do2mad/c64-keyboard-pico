@@ -2,6 +2,20 @@
 
 C64 Keyboard Pico. Neueste Version zuerst.
 
+## v0.2.11 – 2026-12-02
+
+### Deutsch
+
+- Die Meldungen auf dem C64 (CTRL + C= + F1 und „gekoppelt …“) enden mit SHIFT + RETURN: der Cursor steht danach am Anfang der nächsten Zeile, ohne SYNTAX ERROR.
+- Textpuffer für diese Meldungen auf 63 Zeichen vergrößert (mit langen Versionsnummern wurde das Ende abgeschnitten).
+- Doku: Tastenkombinationen für den Pico64 ab 0.15.0 (CTRL + C= + F3 Info, F5 Kernal-Umschaltung an/aus, RESTORE + 1 … 8 Kernal, RESTORE lange halten Reset / Hard-Reset).
+
+### English
+
+- The messages on the C64 (CTRL + C= + F1 and "gekoppelt …") end with SHIFT + RETURN: the cursor then stands at the start of the next line, no SYNTAX ERROR.
+- Text buffer for these messages enlarged to 63 characters (with long version numbers the end was cut off).
+- Docs: key combinations for the Pico64 0.15.0 or newer (CTRL + C= + F3 info, F5 kernal switching on/off, RESTORE + 1 … 8 kernal, hold RESTORE for reset / hard reset).
+
 ## v0.2.10 – 2026-11-30
 
 ### Deutsch

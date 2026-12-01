@@ -14,7 +14,7 @@ C64 Keyboard ──J1-Kabel──> Pico 2 W (CBM2-Platine) ──Bluetooth oder 
 
 ![C64 Keyboard mit Pico 2 W](docs/images/top.jpg)
 
-> **Stand v0.2.10:** an Martins Tastatur aufgebaut und getestet: Bluetooth zum Pico64 mit Koppeln,
+> **Stand v0.2.11:** an Martins Tastatur aufgebaut und getestet: Bluetooth zum Pico64 mit Koppeln,
 > USB-Tastatur, Display mit Menü, Lautsprecher, LED-Streifen, Akku mit Ruhemodus. Das Koppeln mit mehreren Pico64
 > im selben Raum ist noch nicht ausprobiert.
 
@@ -53,8 +53,10 @@ Ausführlich mit allen Menüpunkten: **[Bedienungsanleitung](docs/BEDIENUNG.de.m
 |---|---|
 | Prev / Next | LED-Effekt − / + (nur wenn der LED-Streifen leuchtet), oder Emulator-Tasten (siehe Menü) |
 | Prev + Next 1 s halten | Menü öffnen / schließen |
-| CTRL + C= + F1 | tippt Version und Versorgung, z. B. `c64kbp v0.2.10 akku 3.92v 80%` |
+| CTRL + C= + F1 | tippt Version und Versorgung, z. B. `c64kbp v0.2.11 akku 3.92v 80%` |
 | CTRL + C= + F7 | sofort in den Ruhemodus (am Akku), Aufwecken mit einer Buchstabentaste |
+| CTRL + C= + F3 / F5 | Info des Pico64 / Kernal-Umschaltung an-aus (Pico64 ab 0.15.0) |
+| RESTORE + 1 … 8, RESTORE lange halten | Kernal wählen, Reset / Hard-Reset (Pico64 ab 0.15.0, wenn dort eingeschaltet) |
 | C= + CTRL beim Einschalten | gekoppelten Pico64 vergessen und neu koppeln (siehe unten) |
 | RESTORE + F1 / F2 / F3 / F5 / F7 / F8 | USB-Ausgabe: MiSTer / VICE / PC DE / PC US / Mac DE / Mac US |
 
@@ -117,7 +119,7 @@ weg, auch wenn mehrere Pico64 im Raum sind.
    Das Display zeigt „Koppeln: nah an C64“, die LED am Pico blinkt schnell. Genommen wird nur ein
    Pico64 in der Nähe, der stärkste gewinnt.
 3. Gekoppelt: Das Display zeigt „Gekoppelt Pico64 3f2a“, und auf dem C64 erscheint z. B.
-   `gekoppelt 3f2a c64kbp v0.2.10 akku 3.92v 80%` (Adresse, Firmware, Versorgung).
+   `gekoppelt 3f2a c64kbp v0.2.11 akku 3.92v 80%` (Adresse, Firmware, Versorgung).
 
 Das schützt vor Verwechslungen, ist aber keine Sperre: Die App oder andere Geräte können sich weiter
 mit dem Pico64 verbinden.

@@ -75,7 +75,7 @@ wenn mehrere C64 mit Pico64 im Raum stehen.
 2. Das Display zeigt `Koppeln: nah an C64`, die LED am Pico blinkt schnell.
 3. Die Tastatur **10–40 cm an den gewünschten C64** halten. Bei geschlossenem Gehäuse eher dichter.
 4. Nach wenigen Sekunden zeigt das Display `Gekoppelt Pico64 03ec`. Auf dem C64-Bildschirm erscheint
-   z. B. `gekoppelt 03ec c64kbp v0.2.10 akku 3.92v 80%`. Die vier Zeichen nach „gekoppelt“ sind die
+   z. B. `gekoppelt 03ec c64kbp v0.2.11 akku 3.92v 80%`. Die vier Zeichen nach „gekoppelt“ sind die
    Kennung des Pico64.
 
 Danach ist die Entfernung egal. Die Tastatur verbindet sich auch nach dem Aus- und Einschalten nur
@@ -180,8 +180,9 @@ Tasten-Protokoll.
 
 - **Laden:** über die USB-C-Buchse des Lademoduls. Die LED am Modul zeigt den Ladevorgang.
 - **Anzeige:** unten im Display, z. B. `Akku 3.81V 53%`. Voll geladen sind es etwa 4,1–4,2 V.
-- **Abfragen auf dem C64:** CTRL + C= + F1 tippt Version und Versorgung, z. B.
-  `c64kbp v0.2.10 akku 3.92v 80%`.
+- **Abfragen auf dem C64:** CTRL + C= + F1 tippt Version und Versorgung (der Cursor steht danach am
+  Anfang der nächsten Zeile), z. B.
+  `c64kbp v0.2.11 akku 3.92v 80%`.
 - **Laufzeit** mit 5000 mAh (gemessen): etwa 73 h mit Display, 83 h mit abgeschaltetem Display, ohne
   LED-Streifen. Mit LED-Streifen deutlich weniger, siehe [README](../README.de.md#stromverbrauch).
 - **Akku schwach:** unter 3,40 V piept die Tastatur zweimal und zeigt „Akku schwach“. Unter 3,30 V
@@ -219,6 +220,9 @@ sinnlos. Wer sie nicht möchte, schaltet sie bewusst mit „Ruhemodus-Toene: Aus
 | C= + CTRL beim Einschalten halten | neu koppeln |
 | CTRL + C= + F1 | Version und Akkustand auf den C64 tippen |
 | CTRL + C= + F7 | sofort in den Ruhemodus (am Akku) |
+| CTRL + C= + F3 | Info des Pico64 auf den C64 tippen (Pico64 ab 0.15.0) |
+| CTRL + C= + F5 | Kernal-Umschaltung des Pico64 an / aus (Pico64 ab 0.15.0) |
+| RESTORE + 1 … 8 / RESTORE 1,5 s / 3 s halten | Kernal wählen / Reset / Hard-Reset (Pico64 ab 0.15.0, dort eingeschaltet) |
 | Buchstaben-/Zifferntaste | aus dem Ruhemodus aufwecken |
 | RESTORE + F1 / F2 / F3 / F5 / F7 / F8 | USB-Ausgabe wählen (nur am USB) |
 | RESTORE 1,5 s / 3 s halten | Soft- / Hard-Reset in VICE (nur USB-Ausgabe VICE) |
