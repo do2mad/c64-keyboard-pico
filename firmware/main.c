@@ -64,7 +64,7 @@
 #include "board.h"
 
 #define PRODUCT     "C64 Keyboard Pico"
-#define FW_VERSION  "0.2.10"
+#define FW_VERSION  "0.2.11-test1"
 #define INFO_PREFIX "c64kbp v"
 
 // The timer runs every 1 ms. The keyboard is scanned every 1 ms with the cable to the
@@ -115,7 +115,7 @@ static void log_keys(const kb_state_t *s) {
 // typed with CTRL + C= + F1, e.g. "c64kbp v0.1.0 akku 3.92v 80%"
 static const char *info_text(void) {
     static char buf[48];
-    snprintf(buf, sizeof(buf), INFO_PREFIX FW_VERSION " %s", battery_text(wire_powered()));
+    snprintf(buf, sizeof(buf), INFO_PREFIX FW_VERSION " %s\n", battery_text(wire_powered()));   // \n: SHIFT + RETURN
     return buf;
 }
 
