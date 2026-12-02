@@ -43,6 +43,15 @@ static bool connected;
 static kb_state_t last;
 static absolute_time_t next_send;
 
+void wire_reset_hold(uint32_t ms) {     // test: GP22 low for ms (measure on M2 pin 11)
+    gpio_init(PIN_DETECT);
+    gpio_disable_pulls(PIN_DETECT);
+    gpio_put(PIN_DETECT, 0);
+    gpio_set_dir(PIN_DETECT, GPIO_OUT);
+    sleep_ms(ms);
+    gpio_set_dir(PIN_DETECT, GPIO_IN);
+}
+
 void wire_reset_pulse(void) {
     gpio_init(PIN_DETECT);
     gpio_disable_pulls(PIN_DETECT);

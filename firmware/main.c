@@ -64,7 +64,7 @@
 #include "board.h"
 
 #define PRODUCT     "C64 Keyboard Pico"
-#define FW_VERSION  "0.2.12-test1"
+#define FW_VERSION  "0.2.12-test2"
 #define INFO_PREFIX "c64kbp v"
 
 // The timer runs every 1 ms. The keyboard is scanned every 1 ms with the cable to the
@@ -223,6 +223,14 @@ static void console(void) {
             else if (!strcmp(line, "!r")) ble_link_reconnect();
             else if (!strcmp(line, "!v")) printf("supply: %s\n", battery_text(wire_powered()));
             else if (!strcmp(line, "!l")) printf("start log:\n%s", startlog);
+            else if (!strcmp(line, "!rp")) {
+                printf("Shift Lock before: %s - reset pulse 20 ms (GP22)\n", kb_held(c64_keys(), C_LSHIFT) ? "SET" : "off");
+                wire_reset_pulse();
+            } else if (!strcmp(line, "!rl")) {
+                printf("GP22 low for 5 s - measure M2 pin 11 now\n");
+                wire_reset_hold(5000);
+                printf("GP22 released\n");
+            }
             else if (!strcmp(line, "!z") || !strcmp(line, "!zl")) {
                 sleep_req = line[2] ? 0 : 1;
                 sleep_at = make_timeout_time_ms(300);
