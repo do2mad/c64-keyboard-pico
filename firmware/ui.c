@@ -267,19 +267,27 @@ static void draw_home(void) {
     else if (ble_link_pairing())      snprintf(line, sizeof(line), "10-40 cm halten");
     else                              snprintf(line, sizeof(line), "Prev+Next = Menue");
 
+    if (settings_kernal_list() && oled_height() == 32) {
+        // 128x32 with the kernal keys on: the kernal name big, connection and supply small
+        uint8_t kc = settings_kernal_cur();
+        const char *kn = settings_kernal_name(settings_kernal_list(), kc);
+        char bigk[BIG_CHARS + 1], l2[48], l3[24];
+        if (kn[0]) snprintf(bigk, sizeof(bigk), "%s", kn);
+        else       snprintf(bigk, sizeof(bigk), "Kernal %u", kc + 1);
+        oled_text(0, 0, 2, bigk);
+        if (big && wire_connected()) snprintf(l2, sizeof(l2), "%s Kabel", link);   // fits in 21 characters
+        else if (big) snprintf(l2, sizeof(l2), "%s %s", link, line);   // e.g. "Pico64 Bluetooth 0465"
+        else     snprintf(l2, sizeof(l2), "%s", link);            // searching / no link
+        oled_text(0, 2, 1, l2);
+        snprintf(l3, sizeof(l3), "K%u Liste %u", kc + 1, settings_kernal_list());
+        oled_text(0, 3, 1, l3);
+        oled_text(128 - 6 * (int)strlen(supply_short), 3, 1, supply_short);
+        return;
+    }
     if (big) oled_text(0, 0, 2, link);
     else     oled_text(0, 0, 1, link);
     oled_text(0, 2, 1, line);
-    if (settings_kernal_list() && oled_height() == 32) {     // kernal + short supply in the last line
-        char kl[24];
-        uint8_t kc = settings_kernal_cur();
-        const char *kn = settings_kernal_name(settings_kernal_list(), kc);
-        snprintf(kl, sizeof(kl), "K%u %s", kc + 1, kn[0] ? kn : "Kernal");
-        oled_text(0, 3, 1, kl);
-        oled_text(128 - 6 * (int)strlen(supply_short), 3, 1, supply_short);
-    } else {
-        oled_text(0, 3, 1, supply);
-    }
+    oled_text(0, 3, 1, supply);
     if (oled_height() == 32) oled_text(128 - 7 * 6, 1, 1, "1MHz.de");   // right of the big link text
     if (oled_height() == 64) {
         oled_hline(3);
