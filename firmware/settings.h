@@ -31,7 +31,7 @@ typedef struct {
     uint8_t sleep_sel;          // sleep mode: 1..SLEEP_COUNT (5, 10, 20, 30 min, never), 0 = default 10 min
     uint8_t sleep_tones_off;    // 0 = warning, sleep and wake-up tones on (default), 1 = off
     uint8_t link;               // LINK_CABLE = cable, otherwise Bluetooth (battery)
-    uint8_t unused_gp22;        // 0.2.9 tests only, not used any more
+    uint8_t kernal_sel;         // KERNAL_SEL_MARK | current kernal (0..7) << 2 | list (0 = off, 1..3)
 } settings_t;
 
 extern settings_t cfg;
@@ -41,5 +41,15 @@ void settings_save(void);
 uint8_t settings_bright(void);  // 8..128
 uint32_t settings_dim_ms(void); // 0 = never
 uint32_t settings_sleep_min(void); // sleep mode after minutes, 0 = never
+
+// Kernal switching via the Pico64 (RESTORE + Prev / Next), three name lists
+#define KERNAL_NAME_LEN  12
+#define KERNAL_SEL_MARK  0xA0       // bits 7..5: the byte is valid (older settings had 0 / 1 there)
+uint8_t settings_kernal_list(void);          // 0 = off, 1..3
+uint8_t settings_kernal_cur(void);           // 0..7 = kernal 1..8 (last chosen by this keyboard)
+void    settings_set_kernal(uint8_t list, uint8_t cur);
+const char *settings_kernal_name(uint8_t list, uint8_t k);   // list 1..3, k 0..7, "" = no name
+void    settings_set_kernal_name(uint8_t list, uint8_t k, const char *name);
+void    settings_save_kernal_names(uint8_t list);
 
 #endif

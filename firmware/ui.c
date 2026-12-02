@@ -118,11 +118,11 @@ static void apply_display(void) {
 // menu entries
 
 enum { M_BTN, M_LED, M_EFFECT, M_BRIGHT, M_COUNT, M_USBKBD, M_USB, M_SOUND, M_TUNE, M_DIM,
-       M_SLEEP, M_SLEEPTONE, M_LINK, M_OLED, M_FLIP, M_BT, M_INFO, M_END, M_ITEMS };
+       M_SLEEP, M_SLEEPTONE, M_LINK, M_KERNAL, M_KNAMES, M_OLED, M_FLIP, M_BT, M_INFO, M_END, M_ITEMS };
 
 static const char *const item_name[M_ITEMS] = {
     "Prev/Next", "LED-Streifen", "LED-Effekt", "LED-Helligkeit", "LED-Anzahl", "USB-Tastatur", "USB-Ausgabe",
-    "Ton", "Startmelodie", "Display aus", "Ruhemodus", "Ruhemodus-Toene", "Betrieb", "Display", "Display drehen", "Bluetooth", "Info", "Ende",
+    "Ton", "Startmelodie", "Display aus", "Ruhemodus", "Ruhemodus-Toene", "Betrieb", "Kernal", "Kernal-Namen", "Display", "Display drehen", "Bluetooth", "Info", "Ende",
 };
 
 static const char *const onoff_name[ONOFF_COUNT] = { "Aus", "Ein", "Auto" };
@@ -132,6 +132,11 @@ static const char *const dim_name[DIM_COUNT] = {
 };
 
 static const char *const sleep_name[SLEEP_COUNT] = { "nach 5 min", "nach 10 min", "nach 20 min", "nach 30 min", "nie" };
+
+// Kernal names: edited on the menu entry "Kernal-Namen" for the chosen list (list 1 while "Aus")
+static uint8_t kname_k;                  // kernal being named, 0..7
+static bool    knames_dirty;
+static uint8_t kname_list(void) { uint8_t l = settings_kernal_list(); return l ? l : 1; }
 
 static const char *item_value(int i) {
     static char buf[24];
@@ -149,6 +154,17 @@ static const char *item_value(int i) {
     case M_SLEEP:  return sleep_name[(cfg.sleep_sel ? cfg.sleep_sel : 2) - 1];
     case M_SLEEPTONE: return cfg.sleep_tones_off ? "Aus" : "Ein";
     case M_LINK:   return cfg.link == LINK_CABLE ? "Kabel" : "Akku (Bluetooth)";
+    case M_KERNAL: {
+        uint8_t l = settings_kernal_list();
+        if (!l) return "Aus";
+        snprintf(buf, sizeof(buf), "Liste %u", l);
+        return buf;
+    }
+    case M_KNAMES: {
+        const char *n = settings_kernal_name(kname_list(), kname_k);
+        snprintf(buf, sizeof(buf), "L%u K%u:%s_", kname_list(), kname_k + 1, n);
+        return buf;
+    }
     case M_OLED:   return oled_name[cfg.oled];
     case M_FLIP:   return cfg.oled_flip ? "ja" : "nein";
     case M_BT:
@@ -187,6 +203,8 @@ static void item_change(int i, int dir) {
         if (!cfg.sleep_tones_off) { board_tone_always(500, 80); board_tone_always(800, 80); board_tone_always(1200, 120); }
         break;
     case M_LINK:   cfg.link = cfg.link == LINK_CABLE ? LINK_BT : LINK_CABLE; break;
+    case M_KERNAL: settings_set_kernal(wrap(settings_kernal_list() + dir, 0, 3), settings_kernal_cur()); break;
+    case M_KNAMES: kname_k = wrap(kname_k + dir, 0, 7); break;
     case M_OLED:   cfg.oled = wrap(cfg.oled + dir, 0, OLED_COUNT - 1); break;   // applied when closing
     case M_FLIP:   cfg.oled_flip = !cfg.oled_flip; apply_display(); break;
     case M_BT:     ble_link_pair_new(); menu_close(); message("Koppeln", "nah an den C64"); return;
@@ -208,6 +226,7 @@ static void menu_open(void) {
 
 static void menu_close(void) {
     menu = false;
+    if (knames_dirty) { knames_dirty = false; settings_save_kernal_names(kname_list()); }
     save_pending = false;
     settings_save();
     if (cfg.oled != applied_oled || cfg.oled_flip != applied_flip) apply_display();
@@ -269,7 +288,7 @@ static void draw_menu(void) {
         oled_text(0, 1, 1, item_name[item]);
         int x = oled_text(0, 2, 1, "\xE2\x96\xB6 ");                 // ▶
         oled_text(x, 2, 1, item_value(item));
-        oled_text(0, 3, 1, "Next:Punkt Prev:Wert");
+        oled_text(0, 3, 1, item == M_KNAMES ? "Prev:Nr Tippen:Name" : "Next:Punkt Prev:Wert");
         oled_invert_line(0);
         return;
     }
@@ -286,7 +305,7 @@ static void draw_menu(void) {
         oled_text(0, 1 + r, 1, l);
         if (i == item) oled_invert_line(1 + r);
     }
-    oled_text(0, 7, 1, "Next:Punkt Prev:Wert");
+    oled_text(0, 7, 1, item == M_KNAMES ? "Prev:Nr Tippen:Name" : "Next:Punkt Prev:Wert");
 }
 
 // characters on the display (UTF-8: continuation bytes do not count, ß is shown as "ss")
@@ -344,6 +363,26 @@ void ui_coupled(void) {
     board_beep_ok();
 }
 
+// RESTORE + Prev / Next: kernal - / + (like Sven Petersen's keyboard firmware). The keyboard sends
+// RESTORE + digit to the Pico64, which switches the kernal and resets the C64 (its kernal function
+// must be on). The keyboard only knows the kernal it chose itself.
+static volatile int kernal_request = -1;
+int ui_take_kernal(void) { int k = kernal_request; kernal_request = -1; return k; }
+
+static void kernal_step(bool next) {
+    uint8_t l = settings_kernal_list();
+    if (!(ble_link_ready() || wire_connected())) { message("Kernal", "kein Pico64"); board_beep_error(); return; }
+    uint8_t k = (uint8_t)((settings_kernal_cur() + (next ? 1 : 7)) % 8);
+    settings_set_kernal(l, k);
+    save_pending = true;
+    save_at = make_timeout_time_ms(SAVE_DELAY_MS);
+    kernal_request = k;
+    char a[16];
+    snprintf(a, sizeof(a), "Kernal %u", k + 1);
+    message(a, settings_kernal_name(l, k));
+    board_tone(next ? 4000 : 2000, 100);
+}
+
 static void prev_next_short(bool next) {
     if (cfg.btn_func == BTN_LED) {
         // LED strip off (or "Auto" on the battery): Prev / Next do nothing
@@ -380,7 +419,7 @@ static void menu_button(bool next, int dir) {
 
 bool ui_tick(const kb_state_t *k) {
     static kb_state_t before;
-    static bool prev_was, next_was, combo, long_fired;
+    static bool prev_was, next_was, combo, long_fired, restore_with;
     static absolute_time_t both_since, press_since, repeat_at;
     static bool both;
     static absolute_time_t restore_since;
@@ -423,7 +462,9 @@ bool ui_tick(const kb_state_t *k) {
     if ((p || n) && !(prev_was || next_was)) {                  // first one pressed
         press_since = get_absolute_time();
         long_fired = false;
+        restore_with = false;
     }
+    if ((p || n) && k->restore) restore_with = true;            // RESTORE + Prev / Next
     // in the menu: one key held -> backwards, repeated
     if (menu && !combo && (p != n) &&
         absolute_time_diff_us(press_since, get_absolute_time()) >= LONG_MS * 1000) {
@@ -435,8 +476,9 @@ bool ui_tick(const kb_state_t *k) {
     }
     if (!p && !n) {
         if (!combo && !long_fired) {                            // short press, let go
-            if (prev_was) { if (menu) menu_button(false, 1); else prev_next_short(false); }
-            if (next_was) { if (menu) menu_button(true, 1);  else prev_next_short(true); }
+            bool kern = !menu && restore_with && settings_kernal_list();
+            if (prev_was) { if (menu) menu_button(false, 1); else if (kern) kernal_step(false); else prev_next_short(false); }
+            if (next_was) { if (menu) menu_button(true, 1);  else if (kern) kernal_step(true);  else prev_next_short(true); }
         }
         combo = false;
         long_fired = false;
@@ -456,6 +498,39 @@ bool ui_tick(const kb_state_t *k) {
             restore_level = 2;
             board_tone(2000, 150); board_tone(0, 50); board_tone(2000, 150);
             message("Hard-Reset", "loslassen");
+        }
+    }
+
+    // menu entry "Kernal-Namen": the keyboard types the name (keys do not go to the C64 then)
+    bool naming = menu && item == M_KNAMES;
+    if (naming) {
+        static const uint8_t letters[26] = { C_A, C_B, C_C, C_D, C_E, C_F, C_G, C_H, C_I, C_J, C_K, C_L, C_M,
+                                             C_N, C_O, C_P, C_Q, C_R, C_S, C_T, C_U, C_V, C_W, C_X, C_Y, C_Z };
+        static const uint8_t digits[10] = { C_0, C_1, C_2, C_3, C_4, C_5, C_6, C_7, C_8, C_9 };
+        static const struct { uint8_t code; char c; } sym[] = {
+            {C_SPACE, ' '}, {C_MINUS, '-'}, {C_PERIOD, '.'}, {C_SLASH, '/'}, {C_PLUS, '+'}, {C_COLON, ':'},
+            {C_STAR, '*'}, {C_EQUAL, '='}, {C_AT, '@'}, {C_COMMA, ','},
+        };
+        bool shift = kb_held(k, C_LSHIFT) || kb_held(k, C_RSHIFT);
+        char name[KERNAL_NAME_LEN + 1];
+        snprintf(name, sizeof(name), "%s", settings_kernal_name(kname_list(), kname_k));
+        size_t len = strlen(name);
+        bool changed = false;
+        for (uint8_t code = 0; code < 64; code++) {
+            if (!kb_held(k, code) || kb_held(&before, code)) continue;     // newly pressed only
+            char c = 0;
+            for (int i = 0; i < 26; i++) if (letters[i] == code) c = (char)((shift ? 'A' : 'a') + i);
+            for (int i = 0; i < 10; i++) if (digits[i] == code) c = (char)('0' + i);
+            for (unsigned i = 0; i < sizeof(sym) / sizeof(sym[0]); i++) if (sym[i].code == code) c = sym[i].c;
+            if (code == C_DEL && len > 0) { name[--len] = 0; changed = true; }
+            else if (code == C_HOME && shift) { len = 0; name[0] = 0; changed = true; }    // CLR: empty
+            else if (c && len < KERNAL_NAME_LEN) { name[len++] = c; name[len] = 0; changed = true; }
+        }
+        if (changed) {
+            settings_set_kernal_name(kname_list(), kname_k, name);
+            knames_dirty = true;
+            menu_activity = get_absolute_time();
+            redraw_at = get_absolute_time();
         }
     }
 
@@ -481,5 +556,5 @@ bool ui_tick(const kb_state_t *k) {
     }
     oled_tick();
 
-    return false;                       // the keys always go to the C64 / computer
+    return naming;                      // the keys go to the C64 / computer - except while naming a kernal
 }

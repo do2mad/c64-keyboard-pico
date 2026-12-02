@@ -15,6 +15,7 @@
 #define SETTINGS_MAGIC  0xA2
 
 settings_t cfg;
+static void load_kernal_names(void);
 
 static void defaults(void) {
     memset(&cfg, 0, sizeof(cfg));
@@ -31,6 +32,7 @@ static void defaults(void) {
 
 void settings_load(void) {
     defaults();
+    load_kernal_names();
     const btstack_tlv_t *tlv; void *ctx;
     btstack_tlv_get_instance(&tlv, &ctx);
     settings_t s;
@@ -42,6 +44,53 @@ void settings_load(void) {
         s.usb_kbd_off > 1 || s.sleep_sel > SLEEP_COUNT || s.sleep_tones_off > 1 ||
         s.link >= LINK_COUNT) return;
     cfg = s;
+}
+
+// ---- kernal lists: own TLV tags 'KNM1'..'KNM3', 8 names of up to KERNAL_NAME_LEN characters each
+#define TLV_KNAMES 0x4B4E4D31u              // 'KNM1' (+ list - 1)
+static char knames[3][8][KERNAL_NAME_LEN + 1];
+
+static void load_kernal_names(void) {
+    memset(knames, 0, sizeof(knames));
+    const btstack_tlv_t *tlv; void *ctx;
+    btstack_tlv_get_instance(&tlv, &ctx);
+    if (!tlv) return;
+    for (int l = 0; l < 3; l++) {
+        char buf[sizeof(knames[0])];
+        if (tlv->get_tag(ctx, TLV_KNAMES + (uint32_t)l, (uint8_t *)buf, sizeof(buf)) != (int)sizeof(buf)) continue;
+        for (int k = 0; k < 8; k++) buf[k * (KERNAL_NAME_LEN + 1) + KERNAL_NAME_LEN] = 0;
+        memcpy(knames[l], buf, sizeof(buf));
+    }
+}
+
+uint8_t settings_kernal_list(void) {
+    return (cfg.kernal_sel & 0xE0) == KERNAL_SEL_MARK ? (cfg.kernal_sel & 3) : 0;
+}
+
+uint8_t settings_kernal_cur(void) {
+    return (cfg.kernal_sel & 0xE0) == KERNAL_SEL_MARK ? ((cfg.kernal_sel >> 2) & 7) : 0;
+}
+
+void settings_set_kernal(uint8_t list, uint8_t cur) {
+    cfg.kernal_sel = (uint8_t)(KERNAL_SEL_MARK | ((cur & 7) << 2) | (list & 3));
+}
+
+const char *settings_kernal_name(uint8_t list, uint8_t k) {
+    if (list < 1 || list > 3 || k > 7) return "";
+    return knames[list - 1][k];
+}
+
+void settings_set_kernal_name(uint8_t list, uint8_t k, const char *name) {
+    if (list < 1 || list > 3 || k > 7) return;
+    snprintf(knames[list - 1][k], KERNAL_NAME_LEN + 1, "%s", name);
+}
+
+void settings_save_kernal_names(uint8_t list) {
+    if (list < 1 || list > 3) return;
+    const btstack_tlv_t *tlv; void *ctx;
+    btstack_tlv_get_instance(&tlv, &ctx);
+    if (tlv) tlv->store_tag(ctx, TLV_KNAMES + (uint32_t)(list - 1), (const uint8_t *)knames[list - 1], sizeof(knames[0]));
+    printf("kernal names (list %u) saved\n", list);
 }
 
 void settings_save(void) {

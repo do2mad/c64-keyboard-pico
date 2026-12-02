@@ -17,6 +17,8 @@ float ui_battery_raw_v(void);
  *  to the C64 / computer - since v0.2.6 never (the menu is worked with Prev / Next only). */
 bool ui_tick(const kb_state_t *keys);
 bool ui_menu_open(void);
+/** RESTORE + Prev / Next chose a kernal: returns 0..7 once (main sends RESTORE + digit), else -1. */
+int ui_take_kernal(void);
 void ui_wake(void);                     // key activity: display on again
 void ui_coupled(void);                  // a Pico64 was just coupled: message on the display
 /** Supply as text for the display, e.g. "Akku 3.92V 80%". */
