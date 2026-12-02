@@ -14,7 +14,7 @@ C64 Keyboard ──J1-Kabel──> Pico 2 W (CBM2-Platine) ──Bluetooth oder 
 
 ![C64 Keyboard mit Pico 2 W](docs/images/top.jpg)
 
-> **Stand v0.2.11:** an Martins Tastatur aufgebaut und getestet: Bluetooth zum Pico64 mit Koppeln,
+> **Stand v0.2.12:** an Martins Tastatur aufgebaut und getestet: Bluetooth zum Pico64 mit Koppeln,
 > USB-Tastatur, Display mit Menü, Lautsprecher, LED-Streifen, Akku mit Ruhemodus. Das Koppeln mit mehreren Pico64
 > im selben Raum ist noch nicht ausprobiert.
 
@@ -53,10 +53,11 @@ Ausführlich mit allen Menüpunkten: **[Bedienungsanleitung](docs/BEDIENUNG.de.m
 |---|---|
 | Prev / Next | LED-Effekt − / + (nur wenn der LED-Streifen leuchtet), oder Emulator-Tasten (siehe Menü) |
 | Prev + Next 1 s halten | Menü öffnen / schließen |
-| CTRL + C= + F1 | tippt Version und Versorgung, z. B. `c64kbp v0.2.11 akku 3.92v 80%` |
+| CTRL + C= + F1 | tippt Version und Versorgung, z. B. `c64kbp v0.2.12 akku 3.92v 80%` |
 | CTRL + C= + F7 | sofort in den Ruhemodus (am Akku), Aufwecken mit einer Buchstabentaste |
 | CTRL + C= + F3 / F5 | Info des Pico64 / Kernal-Umschaltung an-aus (Pico64 ab 0.15.0) |
 | RESTORE + 1 … 8, RESTORE lange halten | Kernal wählen, Reset / Hard-Reset (Pico64 ab 0.15.0, wenn dort eingeschaltet) |
+| **RESTORE halten + Prev / Next**, RESTORE loslassen | Kernal zurück / weiter mit Namen im Display (ab 0.2.12, Menü „Kernal“), am USB mit VICE Alt+8 / Alt+C |
 | C= + CTRL beim Einschalten | gekoppelten Pico64 vergessen und neu koppeln (siehe unten) |
 | RESTORE + F1 / F2 / F3 / F5 / F7 / F8 | USB-Ausgabe: MiSTer / VICE / PC DE / PC US / Mac DE / Mac US |
 
@@ -84,13 +85,15 @@ Ausführlich mit allen Menüpunkten: **[Bedienungsanleitung](docs/BEDIENUNG.de.m
 | Ruhemodus | nach 5 min · **10 min** · 20 min · 30 min · nie (nur am Akku) |
 | Ruhemodus-Toene | **Ein** · Aus (Warn-, Einschlaf-, Wecktöne, unabhängig von „Ton“) |
 | Betrieb | **Akku (Bluetooth)** · Kabel |
+| Kernal | **Aus** · Liste 1 · Liste 2 · Liste 3 (Kernal-Wahl mit RESTORE + Prev / Next) |
+| Kernal-Namen | 8 Namen je Liste, auf der Tastatur eintippen (bis 12 Zeichen) |
 | Display | keins · **0,91" 128x32** · 0,96" 128x64 · 1,3" SH1106 |
 | Display drehen | nein · ja |
 | Bluetooth | neu koppeln (zeigt den gekoppelten Pico64, z. B. `3f2a`) |
 | Info | Firmware-Version |
 
-**VICE:** RESTORE allein = F12 (RESTORE), 1,5 s halten = Soft-Reset (Alt+F9), 3 s = Hard-Reset
-(Alt+F12) – mit Ton, wie bei der Originalfirmware. In VICE die positionsgleiche Tastaturbelegung
+**VICE:** RESTORE allein = F12 (RESTORE), 3 s halten = Soft-Reset (Alt+F9), 5 s = Hard-Reset
+(Alt+F12) – mit Ton, RESTORE + Prev / Next = Alt+8 (Diskette) / Alt+C (Modul), wie bei der Originalfirmware. In VICE die positionsgleiche Tastaturbelegung
 für ein deutsches PC-Layout wählen.
 
 ## Stromverbrauch
@@ -119,7 +122,7 @@ weg, auch wenn mehrere Pico64 im Raum sind.
    Das Display zeigt „Koppeln: nah an C64“, die LED am Pico blinkt schnell. Genommen wird nur ein
    Pico64 in der Nähe, der stärkste gewinnt.
 3. Gekoppelt: Das Display zeigt „Gekoppelt Pico64 3f2a“, und auf dem C64 erscheint z. B.
-   `gekoppelt 3f2a c64kbp v0.2.11 akku 3.92v 80%` (Adresse, Firmware, Versorgung).
+   `gekoppelt 3f2a c64kbp v0.2.12 akku 3.92v 80%` (Adresse, Firmware, Versorgung).
 
 Das schützt vor Verwechslungen, ist aber keine Sperre: Die App oder andere Geräte können sich weiter
 mit dem Pico64 verbinden.

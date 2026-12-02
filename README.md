@@ -14,7 +14,7 @@ C64 Keyboard ──J1 cable──> Pico 2 W (CBM2 PCB) ──Bluetooth or cable 
 
 ![C64 Keyboard with Pico 2 W](docs/images/top.jpg)
 
-> **Status v0.2.11:** built and tested on Martin's keyboard: Bluetooth to the Pico64 with coupling,
+> **Status v0.2.12:** built and tested on Martin's keyboard: Bluetooth to the Pico64 with coupling,
 > USB keyboard, display with menu, speaker, LED strip, battery with sleep mode. Coupling with several Pico64 in the
 > same room is not tried yet.
 
@@ -53,10 +53,11 @@ In detail with all menu entries: **[user guide](docs/USAGE.md)**
 |---|---|
 | Prev / Next | LED effect − / + (only while the LED strip is lit), or emulator keys (see menu) |
 | hold Prev + Next 1 s | open / close the menu |
-| CTRL + C= + F1 | types version and supply, e.g. `c64kbp v0.2.11 akku 3.92v 80%` |
+| CTRL + C= + F1 | types version and supply, e.g. `c64kbp v0.2.12 akku 3.92v 80%` |
 | CTRL + C= + F7 | sleep right now (on the battery), a letter key wakes it up |
 | CTRL + C= + F3 / F5 | the Pico64's info / kernal switching on-off (Pico64 0.15.0 or newer) |
 | RESTORE + 1 … 8, hold RESTORE | choose a kernal, reset / hard reset (Pico64 0.15.0 or newer, if switched on there) |
+| **hold RESTORE + Prev / Next**, let go of RESTORE | kernal back / forward with its name on the display (from 0.2.12, menu "Kernal"), on USB with VICE Alt+8 / Alt+C |
 | C= + CTRL while switching on | forget the coupled Pico64 and couple again (see below) |
 | RESTORE + F1 / F2 / F3 / F5 / F7 / F8 | USB output: MiSTer / VICE / PC DE / PC US / Mac DE / Mac US |
 
@@ -85,13 +86,15 @@ The menu texts are German.
 | Ruhemodus (sleep mode) | after 5 min · **10 min** · 20 min · 30 min · never (battery only) |
 | Ruhemodus-Toene (sleep tones) | **Ein** · Aus (warning, sleep, wake-up tones, independent of "Ton") |
 | Betrieb (operation) | **Akku (Bluetooth)** (battery) · Kabel (cable) |
+| Kernal | **Aus** (off) · Liste 1 · Liste 2 · Liste 3 (kernal choice with RESTORE + Prev / Next) |
+| Kernal-Namen (kernal names) | 8 names per list, typed on the keyboard (up to 12 characters) |
 | Display | none · **0.91" 128x32** · 0.96" 128x64 · 1.3" SH1106 |
 | Display drehen | turned 180°: no · yes |
 | Bluetooth | couple again (shows the coupled Pico64, e.g. `3f2a`) |
 | Info | firmware version |
 
-**VICE:** RESTORE alone = F12 (RESTORE), hold 1.5 s = soft reset (Alt+F9), 3 s = hard reset
-(Alt+F12) – with a beep, like the original firmware. Choose the positional keymap for a German PC
+**VICE:** RESTORE alone = F12 (RESTORE), hold 3 s = soft reset (Alt+F9), 5 s = hard reset
+(Alt+F12) – with a beep, RESTORE + Prev / Next = Alt+8 (disk) / Alt+C (cartridge), like the original firmware. Choose the positional keymap for a German PC
 layout in VICE.
 
 ## Power consumption
@@ -120,7 +123,7 @@ even with several Pico64 in the room.
    shows "Koppeln: nah an C64", the Pico LED flashes fast. Only a Pico64 close by is taken, the
    strongest one wins.
 3. Coupled: the display shows "Gekoppelt Pico64 3f2a", and the C64 shows e.g.
-   `gekoppelt 3f2a c64kbp v0.2.11 akku 3.92v 80%` (address, firmware, supply).
+   `gekoppelt 3f2a c64kbp v0.2.12 akku 3.92v 80%` (address, firmware, supply).
 
 This prevents mix-ups but is no lock: the app or other devices can still connect to the Pico64.
 

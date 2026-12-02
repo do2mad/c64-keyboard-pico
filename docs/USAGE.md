@@ -53,6 +53,9 @@ save power. Any key switches it on again – the key press still goes to the C64
 With a 0.96" or 1.3" display (128 × 64) the start screen also shows the LED effect, the function of
 the Prev/Next keys and the firmware version.
 
+**With the kernal choice on** (menu "Kernal", section 4) the kernal name stands big at the top, below
+it small the connection (`Pico64 BT 03ec  1MHz.de`) and `K1 Liste 1` with the battery level.
+
 ## 3. Connecting to the C64
 
 A [Pico64 Keyboard](https://github.com/do2mad/pico64-keyboard) sits inside the C64. The keyboard
@@ -75,7 +78,7 @@ several C64 with a Pico64 are in the room.
 2. The display shows `Koppeln: nah an C64` (coupling: close to the C64), the Pico LED flashes fast.
 3. Hold the keyboard **10–40 cm from the C64** you want – closer with the case closed.
 4. After a few seconds the display shows `Gekoppelt Pico64 03ec` (coupled), and the C64 screen shows
-   e.g. `gekoppelt 03ec c64kbp v0.2.11 akku 3.92v 80%`. The four characters after "gekoppelt" identify
+   e.g. `gekoppelt 03ec c64kbp v0.2.12 akku 3.92v 80%`. The four characters after "gekoppelt" identify
    the Pico64.
 
 From then on the distance does not matter. Also after switching off and on, the keyboard only
@@ -97,6 +100,25 @@ keyboard is connected to a computer via USB.
 
 **Holding both for 1 second** opens the menu.
 
+### Switching the kernal: RESTORE + Prev / Next
+
+With a kernal switch in the C64 and the [Pico64 0.15.0 or newer](https://github.com/do2mad/pico64-keyboard#kernal-switching-and-reset)
+(its kernal function switched on) the keyboard chooses the kernal – like Sven Petersen's original
+firmware:
+
+1. Choose a list in the menu "Kernal" (list 1–3, 8 names each, see "Kernal-Namen").
+2. **Hold RESTORE**, within a second tap **Prev** (back) or **Next** (forward) – also several times.
+   The display shows `Kernal 4 ?` and the name while RESTORE is held.
+3. **Let go of RESTORE:** only now the Pico64 switches the kernal, with a reset – once, however many
+   steps.
+
+So that this cannot happen while typing, RESTORE is always needed. RESTORE alone stays RESTORE: a short
+press goes to the C64 on release (RUN/STOP + RESTORE works), held longer than a second it goes through
+(holding it = reset / hard reset on the Pico64). The keyboard only knows the kernal it chose itself.
+
+**On USB with VICE** RESTORE + Prev / Next means **Alt+8** (disk) / **Alt+C** (cartridge), with MiSTer
+**F12** – also like Sven's firmware.
+
 ## 5. The menu
 
 **Open:** hold Prev and Next together for **1 second**. A short beep confirms.
@@ -104,7 +126,7 @@ keyboard is connected to a computer via USB.
 The display then shows:
 
 ```
- Menue 3/18            ← entry number of total
+ Menue 3/20            ← entry number of total
  LED-Effekt            ← name of the entry
  ▶ 1 Regenbogen 1      ← current value
  Next:Punkt Prev:Wert  ← help (Next: entry, Prev: value)
@@ -142,11 +164,13 @@ display briefly shows "Gespeichert" (saved). The settings survive switching off 
 | 11 | Ruhemodus (sleep mode) | nach (after) 5 min · **10 min** · 20 min · 30 min · nie (never) | on the battery: sleep after this time without keys (section 8) |
 | 12 | Ruhemodus-Toene (sleep tones) | **Ein** · Aus | warning, sleep and wake-up tones – independent of "Ton", switched off only here, on purpose |
 | 13 | Betrieb (operation) | **Akku (Bluetooth)** (battery) · Kabel (cable) | link to the Pico64; cable: Bluetooth off, no sleep after time (section 3) |
-| 14 | Display | keins (none) · **0.91" 128x32** · 0.96" 128x64 · 1.3" SH1106 | display type, applied when the menu closes |
-| 15 | Display drehen (turn display) | **nein** · ja | turned by 180° if the display is mounted the other way round |
-| 16 | Bluetooth | neu koppeln (couple again), shows the coupled Pico64 | Prev = couple again (section 3), the menu closes |
-| 17 | Info | firmware version | display only |
-| 18 | Ende (end) | speichern (save) | Prev = close the menu |
+| 14 | Kernal | **Aus** (off) · Liste 1 · Liste 2 · Liste 3 (list) | kernal choice with RESTORE + Prev / Next and which name list applies (section 4) |
+| 15 | Kernal-Namen (kernal names) | e.g. `L1 K3:JiffyDOS_` | Prev = choose kernal 1–8, **type the name on the keyboard** (up to 12 characters, DEL deletes, SHIFT + CLR clears); while this entry is shown nothing goes to the C64. For the chosen list ("Aus": list 1), saved when the menu closes |
+| 16 | Display | keins (none) · **0.91" 128x32** · 0.96" 128x64 · 1.3" SH1106 | display type, applied when the menu closes |
+| 17 | Display drehen (turn display) | **nein** · ja | turned by 180° if the display is mounted the other way round |
+| 18 | Bluetooth | neu koppeln (couple again), shows the coupled Pico64 | Prev = couple again (section 3), the menu closes |
+| 19 | Info | firmware version | display only |
+| 20 | Ende (end) | speichern (save) | Prev = close the menu |
 
 **LED strip on the battery:** a WS2812B strip draws about 1 mA per LED even when dark, much more when
 lit. For a long battery life choose "Auto" or unplug the strip.
@@ -162,7 +186,7 @@ key**:
 | Keys | Output | Notes |
 |---|---|---|
 | RESTORE + F1 | **MiSTer**, C64 core | RESTORE alone = F11 |
-| RESTORE + F2 (SHIFT + F1) | **VICE**, positional | RESTORE = F12, hold RESTORE 1.5 s = soft reset, 3 s = hard reset (with a beep) |
+| RESTORE + F2 (SHIFT + F1) | **VICE**, positional | RESTORE = F12, hold RESTORE 3 s = soft reset, 5 s = hard reset (with a beep), RESTORE + Prev / Next = Alt+8 / Alt+C |
 | RESTORE + F3 | PC, German layout | types what is printed on the key |
 | RESTORE + F5 | PC, US layout | |
 | RESTORE + F7 | Mac, German layout | |
@@ -178,7 +202,7 @@ In VICE choose the positional keymap for a German PC layout.
 - **Charging:** via the USB-C socket of the charger module; its LED shows the charging.
 - **Display:** bottom line, e.g. `Akku 3.81V 53%`. Fully charged is about 4.1–4.2 V.
 - **Query on the C64:** CTRL + C= + F1 types version and supply (the cursor then stands at the start
-  of the next line), e.g. `c64kbp v0.2.11 akku 3.92v 80%`.
+  of the next line), e.g. `c64kbp v0.2.12 akku 3.92v 80%`.
 - **Run time** with 5000 mAh (measured): about 73 h with display, 83 h with the display off, without
   LED strip. Much less with the LED strip, see [README](../README.md#power-consumption).
 - **Battery low:** below 3.40 V the keyboard beeps twice and shows `Akku schwach` (battery low).
@@ -213,6 +237,8 @@ would be useless. To get rid of them, switch them off on purpose with "Ruhemodus
 |---|---|
 | hold Prev + Next 1 s | open / close the menu |
 | Prev / Next | LED effect − / + or emulator keys |
+| hold RESTORE + Prev / Next, let go of RESTORE | kernal back / forward (menu "Kernal" on, Pico64 0.15.0 or newer) |
+| RESTORE + Prev / Next (USB, VICE / MiSTer) | Alt+8 / Alt+C or F12 |
 | hold C= + CTRL while switching on | couple again |
 | CTRL + C= + F1 | type version and battery level on the C64 |
 | CTRL + C= + F7 | sleep right now (on the battery) |
@@ -221,7 +247,7 @@ would be useless. To get rid of them, switch them off on purpose with "Ruhemodus
 | RESTORE + 1 … 8 / hold RESTORE 1.5 s / 3 s | choose a kernal / reset / hard reset (Pico64 0.15.0 or newer, switched on there) |
 | letter / digit key | wake up from the sleep mode |
 | RESTORE + F1 / F2 / F3 / F5 / F7 / F8 | choose the USB output (USB only) |
-| hold RESTORE 1.5 s / 3 s | soft / hard reset in VICE (USB output VICE only) |
+| hold RESTORE 3 s / 5 s | soft / hard reset in VICE (USB output VICE only) |
 
 Shift Lock latches like on the original and acts like a held SHIFT.
 
@@ -235,6 +261,7 @@ Shift Lock latches like on the original and acts like a held SHIFT.
 | The LED strip stays dark | Menu "LED-Streifen: Ein" (not "Auto" on the battery). Is GP26 wired to M2 pin 9? |
 | Prev/Next do nothing | Intended in LED mode with the strip off. In emulator mode only on USB. |
 | The keyboard does not react, display dark | Sleep mode: press a letter key. If the battery is empty, charge it. |
+| Shift Lock is on after switching on | M2 pin 11 (`!C64RES`) must be at about 5 V in operation; in the USB console `!rl` pulls GP22 low for 5 s – the Shift Lock LED must go off then. Otherwise check the contact (Martin's keyboard: socket M2). `!l` shows the start log. |
 | The display stays dark | Display time elapsed: press a key. Otherwise check the menu entry "Display" (type). |
 | The display is upside down | Menu "Display drehen: ja". |
 | No sound | Menu "Ton: Ein". |

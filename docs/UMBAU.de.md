@@ -16,7 +16,7 @@ nur abgezogen. Der **Raspberry Pi Pico 2 W** sitzt auf einer
  └──────────────────────────────────────────────┘  + 5 V/GND  └──────────────────────────────┘
 ```
 
-> Getestet mit Firmware v0.2.11: Bluetooth zum Pico64, USB-Tastatur, Display, Lautsprecher,
+> Getestet mit Firmware v0.2.12: Bluetooth zum Pico64, USB-Tastatur, Display, Lautsprecher,
 > LED-Streifen. Die Belegung stammt aus Svens Eagle-Dateien Rev. 2. Trotzdem **jede Verbindung vor
 > dem ersten Einschalten mit dem Multimeter (Durchgang) prüfen**. Die Tabellen nennen dafür
 > jeweils ein Bauteil zum Gegenmessen.
@@ -311,6 +311,11 @@ höchstens kurz auf). Ginge Pin 2 zum Pico64, läge
 automatisch erkannt. Pico64-Firmware ab 0.13.1. Mit Kabel ist Bluetooth aus, die Tastatur wird vom
 C64 versorgt, und die Verzögerung liegt bei 3–5 ms.
 
+**Prüfen:** Im Betrieb liegen an M2 Pin 11 (`!C64RES`) etwa **5 V** (Pull-up R5). In der USB-Konsole
+zieht **`!rl`** GP22 für 5 s auf Low – die **Shift-Lock-LED muss dabei ausgehen**. Bleiben 0 V dauerhaft
+oder geht die LED nicht aus, kommt die Leitung nicht an (bei Martins Tastatur: Kontakt im Sockel M2 –
+den Draht am besten anlöten). `!l` zeigt das Start-Protokoll mit den Reset-Impulsen.
+
 ## 9. Erste Inbetriebnahme
 
 1. **XL63070 allein prüfen** (Abschnitt 7).
@@ -328,7 +333,7 @@ C64 versorgt, und die Verzögerung liegt bei 3–5 ms.
 6. **Menü:** Prev + Next 1 s halten. Damit beim Testen am Mac nichts in andere Fenster getippt wird:
    „USB-Tastatur: Aus“.
 7. **Koppeln:** C= + CTRL beim Einschalten halten, die Tastatur 10–40 cm an den C64 mit dem Pico64
-   halten. Danach tippt sie z. B. `gekoppelt 3f2a c64kbp v0.2.11 akku 3.92v 80%`.
+   halten. Danach tippt sie z. B. `gekoppelt 3f2a c64kbp v0.2.12 akku 3.92v 80%`.
 
 ## 10. Pinbelegung des Pico 2 W
 

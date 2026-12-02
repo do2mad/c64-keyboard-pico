@@ -53,6 +53,9 @@ normal an den C64.
 Bei einem 0,96"- oder 1,3"-Display (128 × 64) zeigt das Startbild zusätzlich den LED-Effekt, die
 Funktion der Prev/Next-Taster und die Firmware-Version.
 
+**Mit eingeschalteter Kernal-Wahl** (Menü „Kernal“, Abschnitt 4) steht der Kernal-Name groß oben,
+darunter klein die Verbindung (`Pico64 BT 03ec  1MHz.de`) und `K1 Liste 1` mit dem Akkustand.
+
 ## 3. Mit dem C64 verbinden
 
 Im C64 steckt ein [Pico64 Keyboard](https://github.com/do2mad/pico64-keyboard). Die Tastatur
@@ -75,7 +78,7 @@ wenn mehrere C64 mit Pico64 im Raum stehen.
 2. Das Display zeigt `Koppeln: nah an C64`, die LED am Pico blinkt schnell.
 3. Die Tastatur **10–40 cm an den gewünschten C64** halten. Bei geschlossenem Gehäuse eher dichter.
 4. Nach wenigen Sekunden zeigt das Display `Gekoppelt Pico64 03ec`. Auf dem C64-Bildschirm erscheint
-   z. B. `gekoppelt 03ec c64kbp v0.2.11 akku 3.92v 80%`. Die vier Zeichen nach „gekoppelt“ sind die
+   z. B. `gekoppelt 03ec c64kbp v0.2.12 akku 3.92v 80%`. Die vier Zeichen nach „gekoppelt“ sind die
    Kennung des Pico64.
 
 Danach ist die Entfernung egal. Die Tastatur verbindet sich auch nach dem Aus- und Einschalten nur
@@ -97,6 +100,27 @@ wenn die Tastatur per USB an einem Rechner hängt.
 
 **Beide zusammen 1 Sekunde halten** öffnet das Menü.
 
+### Kernal wechseln: RESTORE + Prev / Next
+
+Mit einem Kernal-Umschalter im C64 und dem [Pico64 ab 0.15.0](https://github.com/do2mad/pico64-keyboard#kernal-umschaltung-und-reset)
+(dort die Kernal-Funktion eingeschaltet) wählt die Tastatur den Kernal – wie in Sven Petersens
+Original-Firmware:
+
+1. Im Menü „Kernal“ eine Liste wählen (Liste 1–3, je 8 Namen, siehe „Kernal-Namen“).
+2. **RESTORE gedrückt halten**, innerhalb einer Sekunde **Prev** (zurück) oder **Next** (weiter)
+   antippen – auch mehrmals. Das Display zeigt `Kernal 4 ?` und den Namen, solange RESTORE gehalten
+   wird.
+3. **RESTORE loslassen:** erst jetzt wechselt der Pico64 den Kernal, mit Reset – nur einmal, egal
+   wie oft geblättert wurde.
+
+Damit das nicht beim Tippen passiert, braucht es immer RESTORE dazu. RESTORE allein bleibt RESTORE:
+kurz gedrückt geht es beim Loslassen an den C64 (RUN/STOP + RESTORE funktioniert), länger als eine
+Sekunde gehalten geht es durch (langes Halten = Reset / Hard-Reset am Pico64). Die Tastatur kennt nur
+den Kernal, den sie selbst zuletzt gewählt hat.
+
+**Am USB mit VICE** bedeutet RESTORE + Prev / Next **Alt+8** (Diskette) / **Alt+C** (Modul), mit
+MiSTer **F12** – ebenfalls wie bei Sven.
+
 ## 5. Das Menü
 
 **Öffnen:** Prev und Next zusammen **1 Sekunde** halten. Ein kurzer Ton bestätigt.
@@ -104,7 +128,7 @@ wenn die Tastatur per USB an einem Rechner hängt.
 Das Display zeigt dann:
 
 ```
- Menue 3/18            ← welcher Punkt von wie vielen
+ Menue 3/20            ← welcher Punkt von wie vielen
  LED-Effekt            ← Name des Menüpunkts
  ▶ 1 Regenbogen 1      ← aktueller Wert
  Next:Punkt Prev:Wert  ← Hilfe
@@ -143,11 +167,13 @@ Ausschalten und bei einem Firmware-Update erhalten.
 | 11 | Ruhemodus | nach 5 min · **nach 10 min** · nach 20 min · nach 30 min · nie | am Akku ohne Tastendruck in den Ruhemodus (Abschnitt 8) |
 | 12 | Ruhemodus-Toene | **Ein** · Aus | Warn-, Einschlaf- und Wecktöne – unabhängig von „Ton“, nur hier bewusst abschaltbar |
 | 13 | Betrieb | **Akku (Bluetooth)** · Kabel | Verbindung zum Pico64; Kabel: Bluetooth aus, kein Ruhemodus nach Zeit (Abschnitt 3) |
-| 14 | Display | keins · **0,91" 128x32** · 0,96" 128x64 · 1,3" SH1106 | Art des Displays, wird beim Schließen übernommen |
-| 15 | Display drehen | **nein** · ja | um 180° gedreht, falls das Display andersherum eingebaut ist |
-| 16 | Bluetooth | neu koppeln (zeigt den gekoppelten Pico64) | Prev = neu koppeln (Abschnitt 3), das Menü schließt sich dabei |
-| 17 | Info | Firmware-Version | nur Anzeige |
-| 18 | Ende | speichern | Prev = Menü schließen |
+| 14 | Kernal | **Aus** · Liste 1 · Liste 2 · Liste 3 | Kernal-Wahl mit RESTORE + Prev / Next und welche Namensliste gilt (Abschnitt 4) |
+| 15 | Kernal-Namen | z. B. `L1 K3:JiffyDOS_` | Prev = Kernal 1–8 wählen, Namen **auf der Tastatur tippen** (bis 12 Zeichen, DEL löscht, SHIFT + CLR leert); solange der Punkt angezeigt wird, geht nichts an den C64. Gilt für die gewählte Liste (bei „Aus“ Liste 1), gespeichert beim Schließen |
+| 16 | Display | keins · **0,91" 128x32** · 0,96" 128x64 · 1,3" SH1106 | Art des Displays, wird beim Schließen übernommen |
+| 17 | Display drehen | **nein** · ja | um 180° gedreht, falls das Display andersherum eingebaut ist |
+| 18 | Bluetooth | neu koppeln (zeigt den gekoppelten Pico64) | Prev = neu koppeln (Abschnitt 3), das Menü schließt sich dabei |
+| 19 | Info | Firmware-Version | nur Anzeige |
+| 20 | Ende | speichern | Prev = Menü schließen |
 
 **LED-Streifen am Akku:** Ein WS2812B-Streifen braucht auch dunkel etwa 1 mA pro LED, leuchtend
 deutlich mehr. Für lange Akkulaufzeit „Auto“ wählen oder den Streifen abziehen.
@@ -163,7 +189,7 @@ Die Ausgabe passt man an das Zielsystem an, im Menü (Punkt „USB-Ausgabe“) o
 | Tasten | Ausgabe | Besonderheiten |
 |---|---|---|
 | RESTORE + F1 | **MiSTer**, C64-Core | RESTORE allein = F11 |
-| RESTORE + F2 (SHIFT + F1) | **VICE**, positionsgleich | RESTORE = F12, RESTORE 1,5 s halten = Soft-Reset, 3 s = Hard-Reset (mit Ton) |
+| RESTORE + F2 (SHIFT + F1) | **VICE**, positionsgleich | RESTORE = F12, RESTORE 3 s halten = Soft-Reset, 5 s = Hard-Reset (mit Ton), RESTORE + Prev / Next = Alt+8 / Alt+C |
 | RESTORE + F3 | PC, deutsches Layout | es kommt an, was auf der Taste steht |
 | RESTORE + F5 | PC, US-Layout | |
 | RESTORE + F7 | Mac, deutsches Layout | |
@@ -182,7 +208,7 @@ Tasten-Protokoll.
 - **Anzeige:** unten im Display, z. B. `Akku 3.81V 53%`. Voll geladen sind es etwa 4,1–4,2 V.
 - **Abfragen auf dem C64:** CTRL + C= + F1 tippt Version und Versorgung (der Cursor steht danach am
   Anfang der nächsten Zeile), z. B.
-  `c64kbp v0.2.11 akku 3.92v 80%`.
+  `c64kbp v0.2.12 akku 3.92v 80%`.
 - **Laufzeit** mit 5000 mAh (gemessen): etwa 73 h mit Display, 83 h mit abgeschaltetem Display, ohne
   LED-Streifen. Mit LED-Streifen deutlich weniger, siehe [README](../README.de.md#stromverbrauch).
 - **Akku schwach:** unter 3,40 V piept die Tastatur zweimal und zeigt „Akku schwach“. Unter 3,30 V
@@ -217,6 +243,8 @@ sinnlos. Wer sie nicht möchte, schaltet sie bewusst mit „Ruhemodus-Toene: Aus
 |---|---|
 | Prev + Next 1 s halten | Menü öffnen / schließen |
 | Prev / Next | LED-Effekt − / + oder Emulator-Tasten |
+| RESTORE halten + Prev / Next, RESTORE loslassen | Kernal zurück / weiter (Menü „Kernal“ an, Pico64 ab 0.15.0) |
+| RESTORE + Prev / Next (USB, VICE / MiSTer) | Alt+8 / Alt+C bzw. F12 |
 | C= + CTRL beim Einschalten halten | neu koppeln |
 | CTRL + C= + F1 | Version und Akkustand auf den C64 tippen |
 | CTRL + C= + F7 | sofort in den Ruhemodus (am Akku) |
@@ -225,7 +253,7 @@ sinnlos. Wer sie nicht möchte, schaltet sie bewusst mit „Ruhemodus-Toene: Aus
 | RESTORE + 1 … 8 / RESTORE 1,5 s / 3 s halten | Kernal wählen / Reset / Hard-Reset (Pico64 ab 0.15.0, dort eingeschaltet) |
 | Buchstaben-/Zifferntaste | aus dem Ruhemodus aufwecken |
 | RESTORE + F1 / F2 / F3 / F5 / F7 / F8 | USB-Ausgabe wählen (nur am USB) |
-| RESTORE 1,5 s / 3 s halten | Soft- / Hard-Reset in VICE (nur USB-Ausgabe VICE) |
+| RESTORE 3 s / 5 s halten | Soft- / Hard-Reset in VICE (nur USB-Ausgabe VICE) |
 
 Shift Lock rastet wie beim Original ein und wirkt wie gehaltenes SHIFT.
 
@@ -239,6 +267,7 @@ Shift Lock rastet wie beim Original ein und wirkt wie gehaltenes SHIFT.
 | LED-Streifen bleibt dunkel | Menü „LED-Streifen: Ein“ (am Akku nicht „Auto“). Ist GP26 mit M2 Pin 9 verbunden? |
 | Prev/Next reagieren nicht | Im LED-Modus bei ausgeschaltetem Streifen gewollt. Im Emulator-Modus nur am USB. |
 | Tastatur reagiert nicht, Display dunkel | Ruhemodus: eine Buchstabentaste drücken. Ist der Akku leer, laden. |
+| Shift Lock ist nach dem Einschalten an | M2 Pin 11 (`!C64RES`) muss im Betrieb etwa 5 V haben; in der USB-Konsole schaltet `!rl` GP22 5 s auf Low – die Shift-Lock-LED muss dabei ausgehen. Sonst Kontakt prüfen (bei Martin: Sockel M2). `!l` zeigt das Start-Protokoll. |
 | Display bleibt dunkel | Display-Zeit abgelaufen: eine Taste drücken. Sonst Menü „Display“ prüfen (Typ). |
 | Display steht auf dem Kopf | Menü „Display drehen: ja“. |
 | Kein Ton | Menü „Ton: Ein“. |

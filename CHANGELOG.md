@@ -2,6 +2,26 @@
 
 C64 Keyboard Pico. Neueste Version zuerst.
 
+## v0.2.12 – 2026-12-03
+
+### Deutsch
+
+- **Kernal wechseln mit RESTORE + Prev / Next** (wie in Sven Petersens Original-Firmware, für den Pico64 ab 0.15.0): RESTORE halten, Prev/Next antippen (auch mehrmals, das Display zeigt `Kernal n ?` mit Namen), beim Loslassen von RESTORE wechselt der Pico64 den Kernal mit einem Reset. RESTORE wird dafür kurz zurückgehalten; allein gedrückt bleibt es RESTORE (kurz beim Loslassen, länger als 1 s gehalten geht es durch).
+- **Menü „Kernal“** (Aus / Liste 1 / 2 / 3) und **„Kernal-Namen“**: je Liste 8 Namen bis 12 Zeichen, direkt auf der Tastatur eingetippt.
+- **Startbild** mit eingeschalteter Kernal-Wahl: Kernal-Name groß, darunter Verbindung mit 1MHz.de und `K1 Liste 1` mit Akkustand.
+- **VICE am USB:** RESTORE + Prev / Next = Alt+8 (Diskette) / Alt+C (Modul), MiSTer: F12; Soft-/Hard-Reset jetzt nach **3 s / 5 s** (wie Sven).
+- Shift Lock: die Firmware wartet beim Start, bis die 5 V stehen, und prüft 5 s lang nach. Neue Konsolenbefehle zur Fehlersuche: `!l` Start-Protokoll, `!rp` Reset-Impuls, `!rl` GP22 5 s Low (zum Messen an M2 Pin 11).
+- Doku: Prüfhinweis für `!C64RES` (5 V an M2 Pin 11, `!rl` muss die Shift-Lock-LED ausschalten).
+
+### English
+
+- **Switching the kernal with RESTORE + Prev / Next** (like Sven Petersen's original firmware, for the Pico64 0.15.0 or newer): hold RESTORE, tap Prev/Next (several times if you like, the display shows `Kernal n ?` with the name), on releasing RESTORE the Pico64 switches the kernal with one reset. RESTORE is held back briefly for this; pressed alone it stays RESTORE (short: on release, held longer than 1 s: it goes through).
+- **Menu "Kernal"** (off / list 1 / 2 / 3) and **"Kernal-Namen"**: 8 names of up to 12 characters per list, typed straight on the keyboard.
+- **Start screen** with the kernal choice on: kernal name big, below it the connection with 1MHz.de and `K1 Liste 1` with the battery level.
+- **VICE on USB:** RESTORE + Prev / Next = Alt+8 (disk) / Alt+C (cartridge), MiSTer: F12; soft / hard reset now after **3 s / 5 s** (like Sven).
+- Shift Lock: the firmware waits for the 5 V at start-up and checks for 5 s. New console commands for troubleshooting: `!l` start log, `!rp` reset pulse, `!rl` GP22 low for 5 s (to measure on M2 pin 11).
+- Docs: check for `!C64RES` (5 V on M2 pin 11, `!rl` must switch the Shift Lock LED off).
+
 ## v0.2.11 – 2026-12-02
 
 ### Deutsch
