@@ -12,8 +12,9 @@
 //   RESTORE + F8   Mac      US layout
 //   RESTORE + F2   VICE     positional keymap of VICE with a German PC layout
 //                           (same key table as the original Pro Micro firmware, KB_DE):
-//                           RESTORE alone = F12, held 1.5 s = soft reset (Alt+F9),
-//                           held 3 s = hard reset (Alt+F12)
+//                           RESTORE alone = F12, held 3 s = soft reset (Alt+F9),
+//                           held 5 s = hard reset (Alt+F12), RESTORE + Prev / Next =
+//                           Alt+8 (attach disk) / Alt+C (attach cartridge) - like Sven's firmware
 //
 // PC / Mac: types what is printed on the C64 key, DEL = Backspace, INST = Insert,
 // CRSR = cursor keys, F1..F8, HOME / CLR = Home / End, RUN/STOP = Esc, <- = Tab,
@@ -39,8 +40,8 @@
 
 #define TAP_MS        80
 #define VICE_TAP_MS   200
-#define SOFT_RESET_MS 1500
-#define HARD_RESET_MS 3000
+#define SOFT_RESET_MS 3000      // like Sven Petersen's firmware (0.2.11: 1.5 s / 3 s)
+#define HARD_RESET_MS 5000
 #define TLV_TAG       0x43324d55u      // 'C2MU'
 
 static const char *const out_name[OUT_COUNT] = {
@@ -439,9 +440,13 @@ void usb_out_emu_key(bool next) {
 }
 
 bool usb_out_restore_resets(void) { return out_mode == OUT_VICE; }
+bool usb_out_has_emu_keys(void) { return out_mode == OUT_VICE || out_mode == OUT_MISTER; }
+
+static bool combo;                       // RESTORE used with another key: nothing on its release
+void usb_out_restore_combo(void) { combo = true; }
 
 void usb_out_update(const kb_state_t *in, bool active) {
-    static bool prev_restore, combo;
+    static bool prev_restore;
     static uint8_t prev_pa0;
     static absolute_time_t restore_since;
 

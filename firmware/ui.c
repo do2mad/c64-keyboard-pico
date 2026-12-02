@@ -442,6 +442,18 @@ static bool kernal_browse(bool next) {
     return true;
 }
 
+// USB with VICE / MiSTer: RESTORE + Prev / Next = Alt+8 / Alt+C (VICE) or F12 (MiSTer), like Sven's firmware
+static bool usb_emu_combo(bool next, bool restore) {
+    bool usb_active = usb_kbd_mounted() && !ble_link_ready() && !wire_connected() && !cfg.usb_kbd_off;
+    if (!restore || !usb_active || !usb_out_has_emu_keys()) return false;
+    usb_out_emu_key(next);
+    usb_out_restore_combo();
+    if (usb_out_mode() == OUT_VICE) message(next ? "Alt+C" : "Alt+8", next ? "Modul" : "Diskette");
+    else message("F12", "MiSTer-Menue");
+    board_tone(next ? 4000 : 2000, 100);
+    return true;
+}
+
 static void prev_next_short(bool next) {
     if (cfg.btn_func == BTN_LED) {
         // LED strip off (or "Auto" on the battery): Prev / Next do nothing
@@ -534,8 +546,8 @@ bool ui_tick(const kb_state_t *k) {
     }
     if (!p && !n) {
         if (!combo && !long_fired) {                            // short press, let go
-            if (prev_was) { if (menu) menu_button(false, 1); else if (!kernal_browse(false)) prev_next_short(false); }
-            if (next_was) { if (menu) menu_button(true, 1);  else if (!kernal_browse(true))  prev_next_short(true); }
+            if (prev_was) { if (menu) menu_button(false, 1); else if (!kernal_browse(false) && !usb_emu_combo(false, k->restore)) prev_next_short(false); }
+            if (next_was) { if (menu) menu_button(true, 1);  else if (!kernal_browse(true) && !usb_emu_combo(true, k->restore))  prev_next_short(true); }
         }
         combo = false;
         long_fired = false;
@@ -545,13 +557,13 @@ bool ui_tick(const kb_state_t *k) {
 
     if (menu && absolute_time_diff_us(menu_activity, get_absolute_time()) > MENU_TIMEOUT_MS * 1000ll) menu_close();
 
-    // RESTORE held with VICE as USB output: signals for soft (1.5 s) / hard reset (3 s)
+    // RESTORE held with VICE as USB output: signals for soft (3 s) / hard reset (5 s)
     bool usb_active = usb_kbd_mounted() && !ble_link_ready() && !wire_connected() && !cfg.usb_kbd_off;
     if (k->restore && !before.restore) { restore_since = get_absolute_time(); restore_level = 0; }
     if (k->restore && usb_active && usb_out_restore_resets() && !menu) {
         int64_t ms = absolute_time_diff_us(restore_since, get_absolute_time()) / 1000;
-        if (restore_level == 0 && ms >= 1500) { restore_level = 1; board_tone(2000, 150); message("Reset", "loslassen"); }
-        if (restore_level == 1 && ms >= 3000) {
+        if (restore_level == 0 && ms >= 3000) { restore_level = 1; board_tone(2000, 150); message("Reset", "loslassen"); }
+        if (restore_level == 1 && ms >= 5000) {
             restore_level = 2;
             board_tone(2000, 150); board_tone(0, 50); board_tone(2000, 150);
             message("Hard-Reset", "loslassen");

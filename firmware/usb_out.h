@@ -21,6 +21,8 @@ void usb_out_set_mode(uint8_t m);            // OUT_..., stored in flash
 void usb_out_emu_key(bool next);
 /** true: holding RESTORE 1.5 s / 3 s resets the emulator (VICE). */
 bool usb_out_restore_resets(void);
+bool usb_out_has_emu_keys(void);        // VICE / MiSTer: Prev / Next (+ RESTORE) send emulator keys
+void usb_out_restore_combo(void);       // RESTORE + Prev / Next used: no F12 / reset on RESTORE release
 /** Console commands "!u" (status) and "!u0".."!u5" (output mode). */
 bool usb_out_command(const char *cmd, size_t len);
 
