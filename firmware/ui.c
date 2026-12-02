@@ -275,10 +275,13 @@ static void draw_home(void) {
         if (kn[0]) snprintf(bigk, sizeof(bigk), "%s", kn);
         else       snprintf(bigk, sizeof(bigk), "Kernal %u", kc + 1);
         oled_text(0, 0, 2, bigk);
-        if (big && wire_connected()) snprintf(l2, sizeof(l2), "%s Kabel", link);   // fits in 21 characters
-        else if (big) snprintf(l2, sizeof(l2), "%s %s", link, line);   // e.g. "Pico64 Bluetooth 0465"
-        else     snprintf(l2, sizeof(l2), "%s", link);            // searching / no link
+        // second line: connection short on the left, 1MHz.de on the right (as on the normal screen)
+        if (big && wire_connected())     snprintf(l2, sizeof(l2), "%s Kabel", link);
+        else if (big && ble_link_ready()) snprintf(l2, sizeof(l2), "%s BT %s", link, ble_link_partner_short());
+        else if (big)                     snprintf(l2, sizeof(l2), "%s", link);   // USB
+        else                              snprintf(l2, sizeof(l2), "%s", link);   // searching / no link
         oled_text(0, 2, 1, l2);
+        if (strlen(l2) <= 14) oled_text(128 - 7 * 6, 2, 1, "1MHz.de");
         snprintf(l3, sizeof(l3), "K%u Liste %u", kc + 1, settings_kernal_list());
         oled_text(0, 3, 1, l3);
         oled_text(128 - 6 * (int)strlen(supply_short), 3, 1, supply_short);
