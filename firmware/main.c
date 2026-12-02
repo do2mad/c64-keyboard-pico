@@ -88,9 +88,26 @@ static bool woke;
 // 0.2.9: with the cable, after the C64 was off for a longer time, Shift Lock was sometimes set -
 // the 5 V side then comes up slowly with the C64's supply). For SL_CHECK_MS after the start a
 // held left SHIFT (= the Shift Lock flip-flop, Q3 parallel to the key) gets another reset pulse.
-#define SL_CHECK_MS   3000
+#define SL_CHECK_MS   5000
 #define SL_PULSES_MAX 5
 static absolute_time_t sl_until, sl_next;
+
+// Start log (0.2.12): what happened at power-on, kept in RAM - "!l" prints it later (the USB
+// console connects only after the start, and on USB power the start is different anyway).
+#include <stdarg.h>
+static char startlog[768];
+static size_t startlog_len;
+static void slog(const char *fmt, ...) {
+    if (startlog_len >= sizeof(startlog) - 64) return;
+    startlog_len += (size_t)snprintf(startlog + startlog_len, sizeof(startlog) - startlog_len, "%6lu ms  ",
+                                     (unsigned long)to_ms_since_boot(get_absolute_time()));
+    va_list ap;
+    va_start(ap, fmt);
+    startlog_len += (size_t)vsnprintf(startlog + startlog_len, sizeof(startlog) - startlog_len, fmt, ap);
+    va_end(ap);
+    if (startlog_len < sizeof(startlog) - 1) startlog[startlog_len++] = '\n';
+    startlog[startlog_len] = 0;
+}
 static uint32_t sl_pulses;
 
 static btstack_timer_source_t tick, led_timer;
@@ -205,6 +222,15 @@ static void console(void) {
             else if (!strcmp(line, "!s")) status();
             else if (!strcmp(line, "!r")) ble_link_reconnect();
             else if (!strcmp(line, "!v")) printf("supply: %s\n", battery_text(wire_powered()));
+            else if (!strcmp(line, "!l")) printf("start log:\n%s", startlog);
+            else if (!strcmp(line, "!rp")) {
+                printf("Shift Lock before: %s - reset pulse 20 ms (GP22)\n", kb_held(c64_keys(), C_LSHIFT) ? "SET" : "off");
+                wire_reset_pulse();
+            } else if (!strcmp(line, "!rl")) {
+                printf("GP22 low for 5 s - measure M2 pin 11 now\n");
+                wire_reset_hold(5000);
+                printf("GP22 released\n");
+            }
             else if (!strcmp(line, "!z") || !strcmp(line, "!zl")) {
                 sleep_req = line[2] ? 0 : 1;
                 sleep_at = make_timeout_time_ms(300);
@@ -216,7 +242,7 @@ static void console(void) {
                 last_use = get_absolute_time();
             }
             else if (!usb_out_command(line, line_len))
-                printf("commands: d (key log), !s (status), !r (Bluetooth search again), !v (voltage), !u / !u0..!u5 (USB output), !z / !zl / !zt<min> (sleep)\n");
+                printf("commands: d (key log), !s (status), !r (Bluetooth search again), !v (voltage), !u / !u0..!u5 (USB output), !z / !zl / !zt<min> (sleep), !l (start log)\n");
             line_len = 0;
         } else if ((c == 8 || c == 127) && line_len > 0) {
             line_len--;
@@ -239,6 +265,7 @@ static void tick_body(void) {
         ui_init(FW_VERSION, woke);
         last_use = get_absolute_time();
         sl_until = make_timeout_time_ms(SL_CHECK_MS);
+        slog("settings loaded, Shift Lock check for %d s", SL_CHECK_MS / 1000);
         started = true;
     }
 
@@ -288,12 +315,19 @@ static void tick_body(void) {
             }
             prev_f7 = f7;
         }
+        static bool sl_done;
+        if (!sl_done && time_reached(sl_until)) {
+            sl_done = true;
+            slog("Shift Lock check done: %lu pulse(s), Shift Lock now %s", (unsigned long)sl_pulses,
+                 kb_held(&s, C_LSHIFT) ? "SET" : "off");
+        }
         if (!time_reached(sl_until) && sl_pulses < SL_PULSES_MAX && time_reached(sl_next) &&
             kb_held(&s, C_LSHIFT)) {
             sl_pulses++;
             sl_next = make_timeout_time_ms(300);
             wire_reset_pulse();
             printf("Shift Lock set after the start - reset pulse %lu\n", (unsigned long)sl_pulses);
+            slog("Shift Lock seen - reset pulse %lu", (unsigned long)sl_pulses);
         }
         sleep_check(changed || c64_held_count() > 0 || macro_busy() || ui_menu_open() ||
                     board_prev() || board_next());
@@ -361,8 +395,18 @@ static bool startup_pair_keys(void) {
 int main(void) {
     sleep_5v_on();               // EN of the XL63070 on GP27: 5 V for the C64 Keyboard PCB
     woke = sleep_woke_up();
-    sleep_ms(20);                // 5 V and the row pull-ups settle
+    slog("5 V on (GP27)%s", woke ? ", woke up from the sleep mode" : "");
+    // Wait until the 5 V side is up: ROW0 (GP8) has its 47k pull-up to those 5 V. With C4
+    // (1000 uF) empty and on the battery that takes a while (0.2.11: Shift Lock stayed set after a
+    // cold start - the pulse came before the 5 V). Then 200 ms more for the TL7705 (4.55 V + 61 ms).
+    gpio_init(8);
+    gpio_disable_pulls(8);
+    int up_ms = 0;
+    while (!gpio_get(8) && up_ms < 3000) { sleep_ms(1); up_ms++; }
+    slog(up_ms < 3000 ? "5 V side up after %d ms" : "5 V side not seen after %d ms", up_ms);
+    sleep_ms(200);
     wire_reset_pulse();          // GP22 -> !C64RES: Shift Lock off (harmless with the old wiring)
+    slog("reset pulse (GP22)");
     c64_scan_init();
     wire_init();
     bool pair_new = startup_pair_keys();
