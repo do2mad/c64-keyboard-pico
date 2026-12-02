@@ -251,6 +251,8 @@ static const char *link_text(bool *big) {
     return ble_link_scanning() ? "Suche Pico64 ..." : "keine Verbindung";
 }
 
+#define BIG_CHARS 10            // 128 pixels / 12 pixels per character in double size
+
 static void draw_home(void) {
     bool big;
     const char *link = link_text(&big);
@@ -281,14 +283,21 @@ static void draw_home(void) {
     if (oled_height() == 32) oled_text(128 - 7 * 6, 1, 1, "1MHz.de");   // right of the big link text
     if (oled_height() == 64) {
         oled_hline(3);
-        if (settings_kernal_list()) {
-            char kl[24];
+        char l[24];
+        if (settings_kernal_list()) {                       // kernal: name big, number and list small
             uint8_t kc = settings_kernal_cur();
             const char *kn = settings_kernal_name(settings_kernal_list(), kc);
-            snprintf(kl, sizeof(kl), "Kernal %u %s", kc + 1, kn);
-            oled_text(0, 4, 1, kl);
+            char big[BIG_CHARS + 1];
+            if (kn[0]) snprintf(big, sizeof(big), "%s", kn);              // first 10 characters in big
+            else       snprintf(big, sizeof(big), "Kernal %u", kc + 1);
+            oled_text(0, 4, 2, big);
+            snprintf(l, sizeof(l), "Kernal %u  Liste %u", kc + 1, settings_kernal_list());
+            oled_text(0, 6, 1, l);
+            snprintf(l, sizeof(l), "v%s", fw_version);
+            oled_text(0, 7, 1, l);
+            oled_text(128 - 7 * 6, 7, 1, "1MHz.de");
+            return;
         }
-        char l[24];
         bool lit = cfg.led_strip == ONOFF_ON || (cfg.led_strip == ONOFF_AUTO && ext_power);
         snprintf(l, sizeof(l), "LED: %s", lit ? ledstrip_mode_name(cfg.led_mode) : "aus");
         oled_text(0, 5, 1, l);
@@ -338,7 +347,6 @@ static int text_len(const char *s) {
     return n;
 }
 
-#define BIG_CHARS 10            // 128 pixels / 12 pixels per character in double size
 
 static void draw(void) {
     oled_clear();
@@ -435,9 +443,10 @@ static bool kernal_browse(bool next) {
     rg_kmode = true;
     rg_k = (uint8_t)((rg_k + (next ? 1 : 7)) % 8);
     char a[16];
-    snprintf(a, sizeof(a), "Kernal %u?", rg_k + 1);
+    snprintf(a, sizeof(a), "Kernal %u ?", rg_k + 1);
     const char *n = settings_kernal_name(settings_kernal_list(), rg_k);
     message(a, n[0] ? n : "RESTORE loslassen");
+    msg_until = make_timeout_time_ms(600000);        // stays until Prev / Next or RESTORE is let go
     board_tone(next ? 4000 : 2000, 60);
     return true;
 }
