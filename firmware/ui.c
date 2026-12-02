@@ -45,6 +45,7 @@ static const char *fw_version;
 // supply
 
 static char supply[24];
+static char supply_short[8];        // "80%", "USB", "Kabel" - next to the kernal on the start screen
 static bool ext_power = true;       // USB or cable: the LED strip may light ("Auto")
 static float bat_v;                 // battery voltage, 0 = USB / cable
 static float bat_raw_v;             // VSYS + diode drop without USB, also with "cable" (0 = USB)
@@ -60,13 +61,16 @@ static void measure_supply(void) {
     if (usb) {
         mv = (int)(vsys * 1000.0f + 0.5f);
         snprintf(supply, sizeof(supply), "USB %d.%02dV", mv / 1000, (mv % 1000) / 10);
+        snprintf(supply_short, sizeof(supply_short), "USB");
     } else if (cable) {
         mv = (int)((vsys + BATTERY_DIODE_DROP) * 1000.0f + 0.5f);
         snprintf(supply, sizeof(supply), "Kabel %d.%02dV", mv / 1000, (mv % 1000) / 10);
+        snprintf(supply_short, sizeof(supply_short), "Kabel");
     } else {
         float bat = vsys + BATTERY_DIODE_DROP;
         mv = (int)(bat * 1000.0f + 0.5f);
         snprintf(supply, sizeof(supply), "Akku %d.%02dV %d%%", mv / 1000, (mv % 1000) / 10, battery_percent(bat));
+        snprintf(supply_short, sizeof(supply_short), "%d%%", battery_percent(bat));
     }
 }
 
@@ -264,10 +268,26 @@ static void draw_home(void) {
     if (big) oled_text(0, 0, 2, link);
     else     oled_text(0, 0, 1, link);
     oled_text(0, 2, 1, line);
-    oled_text(0, 3, 1, supply);
+    if (settings_kernal_list() && oled_height() == 32) {     // kernal + short supply in the last line
+        char kl[24];
+        uint8_t kc = settings_kernal_cur();
+        const char *kn = settings_kernal_name(settings_kernal_list(), kc);
+        snprintf(kl, sizeof(kl), "K%u %s", kc + 1, kn[0] ? kn : "Kernal");
+        oled_text(0, 3, 1, kl);
+        oled_text(128 - 6 * (int)strlen(supply_short), 3, 1, supply_short);
+    } else {
+        oled_text(0, 3, 1, supply);
+    }
     if (oled_height() == 32) oled_text(128 - 7 * 6, 1, 1, "1MHz.de");   // right of the big link text
     if (oled_height() == 64) {
         oled_hline(3);
+        if (settings_kernal_list()) {
+            char kl[24];
+            uint8_t kc = settings_kernal_cur();
+            const char *kn = settings_kernal_name(settings_kernal_list(), kc);
+            snprintf(kl, sizeof(kl), "Kernal %u %s", kc + 1, kn);
+            oled_text(0, 4, 1, kl);
+        }
         char l[24];
         bool lit = cfg.led_strip == ONOFF_ON || (cfg.led_strip == ONOFF_AUTO && ext_power);
         snprintf(l, sizeof(l), "LED: %s", lit ? ledstrip_mode_name(cfg.led_mode) : "aus");
@@ -363,24 +383,63 @@ void ui_coupled(void) {
     board_beep_ok();
 }
 
-// RESTORE + Prev / Next: kernal - / + (like Sven Petersen's keyboard firmware). The keyboard sends
-// RESTORE + digit to the Pico64, which switches the kernal and resets the C64 (its kernal function
-// must be on). The keyboard only knows the kernal it chose itself.
+// RESTORE + Prev / Next: kernal - / + (like Sven Petersen's keyboard firmware). RESTORE is held back
+// (not sent to the Pico64) when the kernal keys are on and the C64 link is up:
+//   - Prev / Next within RESTORE_GATE_MS: choose the kernal (display), RESTORE stays held back;
+//     when RESTORE is released the keyboard sends RESTORE + digit, the Pico64 switches and resets
+//     (its kernal function must be on) - one reset, however many steps.
+//   - no Prev / Next and released early: a short RESTORE goes out on release (RUN/STOP + RESTORE ok).
+//   - held longer than RESTORE_GATE_MS: RESTORE goes through (long press = reset on the Pico64).
+// The keyboard only knows the kernal it chose itself.
+#define RESTORE_GATE_MS 1000
 static volatile int kernal_request = -1;
+static volatile bool restore_tap;
+static bool rg_held, rg_kmode, rg_forward;
+static absolute_time_t rg_since;
+static uint8_t rg_k;
 int ui_take_kernal(void) { int k = kernal_request; kernal_request = -1; return k; }
+bool ui_take_restore_tap(void) { bool t = restore_tap; restore_tap = false; return t; }
+bool ui_restore_out(void) { return rg_held && rg_forward; }
 
-static void kernal_step(bool next) {
-    uint8_t l = settings_kernal_list();
-    if (!(ble_link_ready() || wire_connected())) { message("Kernal", "kein Pico64"); board_beep_error(); return; }
-    uint8_t k = (uint8_t)((settings_kernal_cur() + (next ? 1 : 7)) % 8);
-    settings_set_kernal(l, k);
-    save_pending = true;
-    save_at = make_timeout_time_ms(SAVE_DELAY_MS);
-    kernal_request = k;
+static void restore_gate(bool r) {
+    bool gate = settings_kernal_list() && (ble_link_ready() || wire_connected()) && !menu;
+    if (r && !rg_held) {
+        rg_held = true;
+        rg_since = get_absolute_time();
+        rg_kmode = false;
+        rg_forward = !gate;
+        rg_k = settings_kernal_cur();
+    }
+    if (r && !rg_forward && !rg_kmode && absolute_time_diff_us(rg_since, get_absolute_time()) >= RESTORE_GATE_MS * 1000)
+        rg_forward = true;
+    if (!r && rg_held) {
+        rg_held = false;
+        if (rg_kmode) {                                   // RESTORE released: take the chosen kernal
+            settings_set_kernal(settings_kernal_list(), rg_k);
+            save_pending = true;
+            save_at = make_timeout_time_ms(SAVE_DELAY_MS);
+            kernal_request = rg_k;
+            char a[16];
+            snprintf(a, sizeof(a), "Kernal %u", rg_k + 1);
+            message(a, settings_kernal_name(settings_kernal_list(), rg_k));
+            board_beep_ok();
+        } else if (!rg_forward) {
+            restore_tap = true;                           // a normal short RESTORE
+        }
+    }
+}
+
+// Prev / Next while RESTORE is held back: one step, shown, taken on RESTORE release
+static bool kernal_browse(bool next) {
+    if (!rg_held || rg_forward) return false;
+    rg_kmode = true;
+    rg_k = (uint8_t)((rg_k + (next ? 1 : 7)) % 8);
     char a[16];
-    snprintf(a, sizeof(a), "Kernal %u", k + 1);
-    message(a, settings_kernal_name(l, k));
-    board_tone(next ? 4000 : 2000, 100);
+    snprintf(a, sizeof(a), "Kernal %u?", rg_k + 1);
+    const char *n = settings_kernal_name(settings_kernal_list(), rg_k);
+    message(a, n[0] ? n : "RESTORE loslassen");
+    board_tone(next ? 4000 : 2000, 60);
+    return true;
 }
 
 static void prev_next_short(bool next) {
@@ -419,7 +478,7 @@ static void menu_button(bool next, int dir) {
 
 bool ui_tick(const kb_state_t *k) {
     static kb_state_t before;
-    static bool prev_was, next_was, combo, long_fired, restore_with;
+    static bool prev_was, next_was, combo, long_fired;
     static absolute_time_t both_since, press_since, repeat_at;
     static bool both;
     static absolute_time_t restore_since;
@@ -462,9 +521,8 @@ bool ui_tick(const kb_state_t *k) {
     if ((p || n) && !(prev_was || next_was)) {                  // first one pressed
         press_since = get_absolute_time();
         long_fired = false;
-        restore_with = false;
     }
-    if ((p || n) && k->restore) restore_with = true;            // RESTORE + Prev / Next
+    restore_gate(k->restore);
     // in the menu: one key held -> backwards, repeated
     if (menu && !combo && (p != n) &&
         absolute_time_diff_us(press_since, get_absolute_time()) >= LONG_MS * 1000) {
@@ -476,9 +534,8 @@ bool ui_tick(const kb_state_t *k) {
     }
     if (!p && !n) {
         if (!combo && !long_fired) {                            // short press, let go
-            bool kern = !menu && restore_with && settings_kernal_list();
-            if (prev_was) { if (menu) menu_button(false, 1); else if (kern) kernal_step(false); else prev_next_short(false); }
-            if (next_was) { if (menu) menu_button(true, 1);  else if (kern) kernal_step(true);  else prev_next_short(true); }
+            if (prev_was) { if (menu) menu_button(false, 1); else if (!kernal_browse(false)) prev_next_short(false); }
+            if (next_was) { if (menu) menu_button(true, 1);  else if (!kernal_browse(true))  prev_next_short(true); }
         }
         combo = false;
         long_fired = false;

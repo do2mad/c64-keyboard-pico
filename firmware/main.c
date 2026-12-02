@@ -64,7 +64,7 @@
 #include "board.h"
 
 #define PRODUCT     "C64 Keyboard Pico"
-#define FW_VERSION  "0.2.12-test3"
+#define FW_VERSION  "0.2.12-test4"
 #define INFO_PREFIX "c64kbp v"
 
 // The timer runs every 1 ms. The keyboard is scanned every 1 ms with the cable to the
@@ -352,6 +352,10 @@ static void tick_body(void) {
             k_until = make_timeout_time_ms(150);
             if (key_log) printf("kernal %d: RESTORE + %d to the Pico64\n", kr + 1, kr + 1);
         }
+        s.restore = ui_restore_out();                       // RESTORE held back for the kernal keys
+        static absolute_time_t tap_until;
+        if (ui_take_restore_tap()) tap_until = make_timeout_time_ms(100);
+        if (!time_reached(tap_until)) s.restore = true;
         if (!time_reached(k_until)) { s.restore = true; kb_press_code(&s, k_code); }
         if (hold || sleep_req >= 0) memset(&s, 0, sizeof(s));   // menu open / going to sleep: nothing goes out
         if (memcmp(&s, &last_out, sizeof(s)) != 0) {
