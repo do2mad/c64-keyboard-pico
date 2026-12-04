@@ -27,5 +27,9 @@ void ui_wake(void);                     // key activity: display on again
 void ui_coupled(void);                  // a Pico64 was just coupled: message on the display
 /** Supply as text for the display, e.g. "Akku 3.92V 80%". */
 const char *ui_supply_text(void);
+/** F-key texts: recording started (tone, display) / stored / C= + F-key without a text. */
+void ui_ftext_recording(void);
+void ui_ftext_stored(int slot, int count);
+void ui_ftext_empty(int slot);
 
 #endif

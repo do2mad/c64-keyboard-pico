@@ -32,6 +32,12 @@
 //
 // CTRL + C= + F1 types firmware version and supply voltage, e.g. "c64kbp v0.2.0 akku 3.92v 80%".
 //
+// F-key texts (ftext.c, 0.2.13): C= + F1..F8 types the text stored for that key. Recorded on the
+// keyboard: menu "F-Texte", choose the key with Prev, RETURN - then type as usual (it goes to the C64
+// too), C= + an F-key ends it. While C= (without CTRL) is held, the F-keys do not go out.
+//   !m       list             !m<1..8>          show one        !m<1..8> <text>   set (| = RETURN)
+//   !m<n>-   empty            !mr<n>            record          !mp<n>            play
+//
 // Coupling: the keyboard only talks to ONE Pico64 (see ble_link.c). Hold C= + CTRL while
 // switching on (or menu "Bluetooth: neu koppeln"): the coupled Pico64 is forgotten, the keyboard
 // searches for one close by (10..40 cm; Pico LED flashes fast, the display says so). When
@@ -53,6 +59,7 @@
 #include "kb.h"
 #include "c64_scan.h"
 #include "macro.h"
+#include "ftext.h"
 #include "ble_link.h"
 #include "usb_kbd.h"
 #include "usb_out.h"
@@ -64,7 +71,7 @@
 #include "board.h"
 
 #define PRODUCT     "C64 Keyboard Pico"
-#define FW_VERSION  "0.2.12"
+#define FW_VERSION  "0.2.13-test1"
 #define INFO_PREFIX "c64kbp v"
 
 // The timer runs every 1 ms. The keyboard is scanned every 1 ms with the cable to the
@@ -112,7 +119,7 @@ static uint32_t sl_pulses;
 
 static btstack_timer_source_t tick, led_timer;
 static bool key_log = true;
-static char line[32];
+static char line[160];
 static size_t line_len;
 static bool started;
 
@@ -211,12 +218,47 @@ static void sleep_check(bool used) {
     }
 }
 
+// F-key number 1..8 -> slot (slot 0..3 = F1 / F3 / F5 / F7, 4..7 = F2 / F4 / F6 / F8)
+static int fkey_slot(int f) {
+    if (f < 1 || f > 8) return -1;
+    return (f & 1) ? (f - 1) / 2 : 4 + f / 2 - 1;
+}
+
+static void ftext_command(const char *a) {
+    if (!*a) {
+        for (int f = 1; f <= 8; f++) ftext_print(fkey_slot(f));
+        printf("!m<1..8> <text> sets C= + F<n> (| = RETURN, lower case = without SHIFT), !m<n>- empties it,\n"
+               "!mr<n> records on the keyboard (end: C= + F-key), !mp<n> plays it\n");
+        return;
+    }
+    char op = 0;
+    if (*a == 'r' || *a == 'R' || *a == 'p' || *a == 'P') op = (char)tolower((unsigned char)*a++);
+    int slot = fkey_slot(*a - '0');
+    if (slot < 0) { printf("F-key 1..8, e.g. !m1 or !mr3\n"); return; }
+    a++;
+    if (op == 'r') {
+        if (ftext_recording() >= 0) ftext_record_stop();
+        ftext_record_start(slot);
+        ui_ftext_recording();
+        printf("recording C= + %s - type on the keyboard, C= + an F-key ends it\n", ftext_slot_name(slot));
+    } else if (op == 'p') {
+        if (macro_busy() || !ftext_play(slot)) printf("C= + %s: empty or busy\n", ftext_slot_name(slot));
+    } else if (*a == '-') {
+        printf(ftext_clear(slot) ? "C= + %s emptied\n" : "C= + %s: error\n", ftext_slot_name(slot));
+    } else if (*a == ' ') {
+        int n = ftext_set_text(slot, a + 1);
+        if (n < 0) printf("C= + %s: error\n", ftext_slot_name(slot));
+        else ftext_print(slot);
+    } else ftext_print(slot);
+}
+
 static void console(void) {
     int c;
     while ((c = getchar_timeout_us(0)) != PICO_ERROR_TIMEOUT) {
         if (c == '\r' || c == '\n') {
             if (line_len == 0) continue;
             line[line_len] = 0;
+            if ((line[0] == '!') && (line[1] == 'm' || line[1] == 'M')) { ftext_command(line + 2); line_len = 0; continue; }
             for (size_t i = 0; i < line_len; i++) line[i] = (char)tolower((unsigned char)line[i]);
             if (!strcmp(line, "d"))       { key_log = !key_log; printf("key log %s\n", key_log ? "on" : "off"); }
             else if (!strcmp(line, "!s")) status();
@@ -242,7 +284,7 @@ static void console(void) {
                 last_use = get_absolute_time();
             }
             else if (!usb_out_command(line, line_len))
-                printf("commands: d (key log), !s (status), !r (Bluetooth search again), !v (voltage), !u / !u0..!u5 (USB output), !z / !zl / !zt<min> (sleep), !l (start log)\n");
+                printf("commands: d (key log), !s (status), !r (Bluetooth search again), !v (voltage), !u / !u0..!u5 (USB output), !z / !zl / !zt<min> (sleep), !l (start log), !m (F-key texts)\n");
             line_len = 0;
         } else if ((c == 8 || c == 127) && line_len > 0) {
             line_len--;
@@ -261,6 +303,7 @@ static void tick_body(void) {
 
     if (!started) {                          // settings need the flash store of BTstack
         settings_load();
+        ftext_init();
         usb_out_init();
         ui_init(FW_VERSION, woke);
         last_use = get_absolute_time();
@@ -295,7 +338,7 @@ static void tick_body(void) {
     if (++n >= period) {
         n = 0;
         bool changed = c64_scan();
-        if (changed || c64_held_count() > 0 || macro_busy())
+        if (changed || c64_held_count() > 0 || macro_busy() || ftext_busy())
             active_until = make_timeout_time_ms(IDLE_AFTER_MS);
         kb_state_t s = *c64_keys();
         if (changed && !hold) {
@@ -315,6 +358,25 @@ static void tick_body(void) {
             }
             prev_f7 = f7;
         }
+        // F-key texts: C= + F-key plays a text, or ends a recording; while recording every new key is stored
+        static kb_state_t kprev;
+        if (changed) {
+            int fs = ftext_combo(&s, &kprev);
+            if (ftext_recording() >= 0) {
+                if (fs >= 0) {
+                    int slot = ftext_recording();
+                    int cnt = ftext_record_stop();
+                    ui_ftext_stored(slot, cnt);
+                } else if (!hold) ftext_record_keys(&s, &kprev);
+            } else if (fs >= 0 && !hold) {
+                if (macro_busy() || ftext_busy()) ;                       // one text at a time
+                else if (ftext_play(fs)) { if (key_log) printf("F-key text C= + %s\n", ftext_slot_name(fs)); }
+                else ui_ftext_empty(fs);
+            }
+            kprev = s;
+        }
+        if (ftext_fkeys_masked(&s))                                       // C= + F-key does not go out
+            s.cols[0] &= (uint8_t)~((1u << C_F1) | (1u << C_F3) | (1u << C_F5) | (1u << C_F7));   // all in PA column 0
         static bool sl_done;
         if (!sl_done && time_reached(sl_until)) {
             sl_done = true;
@@ -329,19 +391,20 @@ static void tick_body(void) {
             printf("Shift Lock set after the start - reset pulse %lu\n", (unsigned long)sl_pulses);
             slog("Shift Lock seen - reset pulse %lu", (unsigned long)sl_pulses);
         }
-        sleep_check(changed || c64_held_count() > 0 || macro_busy() || ui_menu_open() ||
+        sleep_check(changed || c64_held_count() > 0 || macro_busy() || ftext_busy() || ftext_recording() >= 0 || ui_menu_open() ||
                     board_prev() || board_next());
         // newly coupled: type "gekoppelt <address> <version> <supply>" on that C64 (after 0.8 s)
         static bool coupled_msg;
         static absolute_time_t coupled_at;
         if (ble_link_take_coupled()) { coupled_msg = true; coupled_at = make_timeout_time_ms(800); ui_coupled(); }
-        if (coupled_msg && time_reached(coupled_at) && ble_link_ready() && !macro_busy() && !hold) {
+        if (coupled_msg && time_reached(coupled_at) && ble_link_ready() && !macro_busy() && !ftext_busy() && !hold) {
             static char msg[96];             // macro_start() types at most 63 characters
             snprintf(msg, sizeof(msg), "gekoppelt %s %s", ble_link_partner_short(), info_text());
             if (macro_start(msg)) { coupled_msg = false; if (key_log) printf("macro: %s\n", msg); }
         }
         if (macro_busy()) macro_tick(&s);
-        if (changed && key_log && !macro_busy()) log_keys(&s);
+        else if (ftext_busy()) ftext_tick(&s);
+        if (changed && key_log && !macro_busy() && !ftext_busy()) log_keys(&s);
         // RESTORE + Prev / Next: RESTORE + digit 1..8 to the Pico64 for 150 ms (it switches the kernal)
         static const uint8_t kdigit[8] = { C_1, C_2, C_3, C_4, C_5, C_6, C_7, C_8 };
         static uint8_t k_code;

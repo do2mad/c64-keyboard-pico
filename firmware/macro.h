@@ -7,9 +7,13 @@
 #include "kb.h"
 
 /** Start typing text: lower case = key without SHIFT, \r = RETURN, digits,
- *  space and " * , . : ; / = + - @ ! $ % ( ). At most 47 characters. */
+ *  space and " * , . : ; / = + - @ ! $ % ( ) # & ' < > ? [ ] ^. At most 63 characters. */
 bool macro_start(const char *text);
 bool macro_busy(void);
+/** The C64 key (matrix code) and SHIFT for a character as above; false = no key for it. */
+bool macro_char_key(char c, uint8_t *code, bool *shift);
+/** The other way round (for the console): character or 0 (then the caller writes the key name). */
+char macro_key_char(uint8_t code, bool shift);
 /** Call every 2 ms: fills *out with the key state to show now. */
 void macro_tick(kb_state_t *out);
 

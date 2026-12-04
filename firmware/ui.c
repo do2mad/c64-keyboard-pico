@@ -31,6 +31,7 @@
 #include "wire.h"
 #include "usb_kbd.h"
 #include "usb_out.h"
+#include "ftext.h"
 
 #define MENU_HOLD_MS     1000
 #define MSG_MS           2000
@@ -122,11 +123,11 @@ static void apply_display(void) {
 // menu entries
 
 enum { M_BTN, M_LED, M_EFFECT, M_BRIGHT, M_COUNT, M_USBKBD, M_USB, M_SOUND, M_TUNE, M_DIM,
-       M_SLEEP, M_SLEEPTONE, M_LINK, M_KERNAL, M_KNAMES, M_OLED, M_FLIP, M_BT, M_INFO, M_END, M_ITEMS };
+       M_SLEEP, M_SLEEPTONE, M_LINK, M_KERNAL, M_KNAMES, M_FTEXT, M_OLED, M_FLIP, M_BT, M_INFO, M_END, M_ITEMS };
 
 static const char *const item_name[M_ITEMS] = {
     "Prev/Next", "LED-Streifen", "LED-Effekt", "LED-Helligkeit", "LED-Anzahl", "USB-Tastatur", "USB-Ausgabe",
-    "Ton", "Startmelodie", "Display aus", "Ruhemodus", "Ruhemodus-Toene", "Betrieb", "Kernal", "Kernal-Namen", "Display", "Display drehen", "Bluetooth", "Info", "Ende",
+    "Ton", "Startmelodie", "Display aus", "Ruhemodus", "Ruhemodus-Toene", "Betrieb", "Kernal", "Kernal-Namen", "F-Texte", "Display", "Display drehen", "Bluetooth", "Info", "Ende",
 };
 
 static const char *const onoff_name[ONOFF_COUNT] = { "Aus", "Ein", "Auto" };
@@ -140,6 +141,10 @@ static const char *const sleep_name[SLEEP_COUNT] = { "nach 5 min", "nach 10 min"
 // Kernal names: edited on the menu entry "Kernal-Namen" for the chosen list (list 1 while "Aus")
 static uint8_t kname_k;                  // kernal being named, 0..7
 static bool    knames_dirty;
+// F-key texts: entry "F-Texte" - Prev chooses the key, RETURN records, CLR (SHIFT + HOME) empties
+static uint8_t ftext_f = 1;              // F-key 1..8
+static int ftext_slot_of(int f) { return (f & 1) ? (f - 1) / 2 : 4 + f / 2 - 1; }
+
 static uint8_t kname_list(void) { uint8_t l = settings_kernal_list(); return l ? l : 1; }
 
 static const char *item_value(int i) {
@@ -167,6 +172,12 @@ static const char *item_value(int i) {
     case M_KNAMES: {
         const char *n = settings_kernal_name(kname_list(), kname_k);
         snprintf(buf, sizeof(buf), "L%u K%u:%s_", kname_list(), kname_k + 1, n);
+        return buf;
+    }
+    case M_FTEXT: {
+        uint16_t n = ftext_len(ftext_slot_of(ftext_f));
+        if (n) snprintf(buf, sizeof(buf), "C=+F%u %u Tasten", ftext_f, n);
+        else   snprintf(buf, sizeof(buf), "C=+F%u leer", ftext_f);
         return buf;
     }
     case M_OLED:   return oled_name[cfg.oled];
@@ -209,6 +220,7 @@ static void item_change(int i, int dir) {
     case M_LINK:   cfg.link = cfg.link == LINK_CABLE ? LINK_BT : LINK_CABLE; break;
     case M_KERNAL: settings_set_kernal(wrap(settings_kernal_list() + dir, 0, 3), settings_kernal_cur()); break;
     case M_KNAMES: kname_k = wrap(kname_k + dir, 0, 7); break;
+    case M_FTEXT:  ftext_f = wrap(ftext_f + dir, 1, 8); break;
     case M_OLED:   cfg.oled = wrap(cfg.oled + dir, 0, OLED_COUNT - 1); break;   // applied when closing
     case M_FLIP:   cfg.oled_flip = !cfg.oled_flip; apply_display(); break;
     case M_BT:     ble_link_pair_new(); menu_close(); message("Koppeln", "nah an den C64"); return;
@@ -328,7 +340,7 @@ static void draw_menu(void) {
         oled_text(0, 1, 1, item_name[item]);
         int x = oled_text(0, 2, 1, "\xE2\x96\xB6 ");                 // ▶
         oled_text(x, 2, 1, item_value(item));
-        oled_text(0, 3, 1, item == M_KNAMES ? "Prev:Nr Tippen:Name" : "Next:Punkt Prev:Wert");
+        oled_text(0, 3, 1, item == M_KNAMES ? "Prev:Nr Tippen:Name" : item == M_FTEXT ? "Prev:F RETURN:Aufn." : "Next:Punkt Prev:Wert");
         oled_invert_line(0);
         return;
     }
@@ -345,7 +357,7 @@ static void draw_menu(void) {
         oled_text(0, 1 + r, 1, l);
         if (i == item) oled_invert_line(1 + r);
     }
-    oled_text(0, 7, 1, item == M_KNAMES ? "Prev:Nr Tippen:Name" : "Next:Punkt Prev:Wert");
+    oled_text(0, 7, 1, item == M_KNAMES ? "Prev:Nr Tippen:Name" : item == M_FTEXT ? "Prev:F RETURN:Aufn." : "Next:Punkt Prev:Wert");
 }
 
 // characters on the display (UTF-8: continuation bytes do not count, ß is shown as "ss")
@@ -366,6 +378,13 @@ static void draw(void) {
         // big letters only when the text fits, otherwise small (21 characters per line)
         oled_text(0, 0, text_len(msg1) <= BIG_CHARS ? 2 : 1, msg1);
         oled_text(0, 2, (oled_height() == 64 && text_len(msg2) <= BIG_CHARS) ? 2 : 1, msg2);
+    } else if (ftext_recording() >= 0) {                     // F-key text being recorded
+        char l[24];
+        oled_text(0, 0, 2, "Aufnahme");
+        snprintf(l, sizeof(l), "C=+%s  %u/%u Tasten", ftext_slot_name(ftext_recording()),
+                 ftext_record_count(), FTEXT_MAX);
+        oled_text(0, 2, 1, l);
+        oled_text(0, 3, 1, "Ende: C= + F-Taste");
     } else draw_home();
 }
 
@@ -394,6 +413,29 @@ void ui_init(const char *version, bool quiet) {
 }
 
 bool ui_menu_open(void) { return menu; }
+
+void ui_ftext_recording(void) {
+    board_tone(2500, 80);
+    ui_wake();
+    msg_until = get_absolute_time();              // recording screen at once
+    redraw_at = get_absolute_time();
+}
+
+void ui_ftext_stored(int slot, int count) {
+    char a[24], b[24];
+    snprintf(a, sizeof(a), "C=+%s ok", ftext_slot_name(slot));
+    if (count > 0) snprintf(b, sizeof(b), "%d Tasten", count);
+    else           snprintf(b, sizeof(b), "leer");
+    message(a, b);
+    board_beep_ok();
+}
+
+void ui_ftext_empty(int slot) {
+    char a[24];
+    snprintf(a, sizeof(a), "C=+%s", ftext_slot_name(slot));
+    message(a, "leer - Menue F-Texte");
+    board_beep_error();
+}
 
 void ui_coupled(void) {
     char l[24];
@@ -623,6 +665,24 @@ bool ui_tick(const kb_state_t *k) {
         }
     }
 
+    // menu entry "F-Texte": RETURN starts recording (menu closes), CLR empties (keys do not go to the C64)
+    bool ftexting = menu && item == M_FTEXT;
+    if (ftexting) {
+        bool shift = kb_held(k, C_LSHIFT) || kb_held(k, C_RSHIFT);
+        int slot = ftext_slot_of(ftext_f);
+        if (kb_held(k, C_RETURN) && !kb_held(&before, C_RETURN)) {
+            menu_close();
+            ftext_record_start(slot);
+            ui_ftext_recording();
+            printf("recording C= + %s\n", ftext_slot_name(slot));
+        } else if (shift && kb_held(k, C_HOME) && !kb_held(&before, C_HOME)) {
+            bool ok = ftext_clear(slot);
+            if (ok) board_beep_ok(); else board_beep_error();
+            menu_activity = get_absolute_time();
+            redraw_at = get_absolute_time();
+        }
+    }
+
     before = *k;
 
     if (save_pending && time_reached(save_at)) { save_pending = false; settings_save(); }
@@ -645,5 +705,10 @@ bool ui_tick(const kb_state_t *k) {
     }
     oled_tick();
 
-    return naming;                      // the keys go to the C64 / computer - except while naming a kernal
+    // the keys go to the C64 / computer - except while naming a kernal or on "F-Texte"
+    // (stays held back until the keys are released after closing the menu with RETURN)
+    static bool ft_hold;
+    if (ftexting) ft_hold = true;
+    else if (ft_hold && kb_empty(k)) ft_hold = false;
+    return naming || ftexting || ft_hold;
 }

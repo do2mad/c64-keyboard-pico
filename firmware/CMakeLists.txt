@@ -13,6 +13,7 @@ add_executable(c64_keyboard_pico
     main.c
     c64_scan.c
     macro.c
+    ftext.c
     usb_kbd.c
     usb_out.c
     battery.c
@@ -46,6 +47,7 @@ target_link_libraries(c64_keyboard_pico
     pico_btstack_ble
     pico_btstack_cyw43
     pico_cyw43_arch_none
+    pico_flash           # flash_safe_execute (ftext.c)
 )
 
 # USB serial console (115200); the descriptors come from usb_kbd.c, stdio uses its CDC port
