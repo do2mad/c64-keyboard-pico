@@ -21,6 +21,8 @@ bool ui_menu_open(void);
 int ui_take_kernal(void);
 /** RESTORE as it goes out (held back while the kernal keys may follow, see ui.c). */
 bool ui_restore_out(void);
+/** RESTORE is held back: the digits 1..8 do not go out either (RESTORE + digit = kernal). */
+bool ui_digits_held_back(void);
 /** A short RESTORE is due (RESTORE released before the hold-back time, no Prev / Next). */
 bool ui_take_restore_tap(void);
 void ui_wake(void);                     // key activity: display on again

@@ -455,35 +455,62 @@ void ui_coupled(void) {
 #define RESTORE_GATE_MS 1000
 static volatile int kernal_request = -1;
 static volatile bool restore_tap;
-static bool rg_held, rg_kmode, rg_forward;
+static bool rg_held, rg_kmode, rg_forward, rg_digit;
 static absolute_time_t rg_since;
 static uint8_t rg_k;
 int ui_take_kernal(void) { int k = kernal_request; kernal_request = -1; return k; }
 bool ui_take_restore_tap(void) { bool t = restore_tap; restore_tap = false; return t; }
 bool ui_restore_out(void) { return rg_held && rg_forward; }
 
-static void restore_gate(bool r) {
+// RESTORE + digit 1..8 (0.2.13): the Pico64 switches as well - the keyboard now takes the kernal too
+// (display, stored). While RESTORE is held back the digits are held back as well and the keyboard
+// sends RESTORE + digit itself; when RESTORE already goes out the Pico64 gets the keys as typed.
+static const uint8_t kdigits[8] = { C_1, C_2, C_3, C_4, C_5, C_6, C_7, C_8 };
+bool ui_digits_held_back(void) { return rg_held && !rg_forward; }
+
+static void kernal_taken(uint8_t kc) {
+    settings_set_kernal(settings_kernal_list(), kc);
+    save_pending = true;
+    save_at = make_timeout_time_ms(SAVE_DELAY_MS);
+    char a[16];
+    snprintf(a, sizeof(a), "Kernal %u", kc + 1);
+    message(a, settings_kernal_name(settings_kernal_list(), kc));
+    board_beep_ok();
+}
+
+static void restore_gate(const kb_state_t *k, const kb_state_t *before) {
+    bool r = k->restore;
     bool gate = settings_kernal_list() && (ble_link_ready() || wire_connected()) && !menu;
     if (r && !rg_held) {
         rg_held = true;
         rg_since = get_absolute_time();
         rg_kmode = false;
+        rg_digit = false;
         rg_forward = !gate;
         rg_k = settings_kernal_cur();
     }
     if (r && !rg_forward && !rg_kmode && absolute_time_diff_us(rg_since, get_absolute_time()) >= RESTORE_GATE_MS * 1000)
         rg_forward = true;
+    if (r && rg_held && settings_kernal_list() && !menu) {
+        for (uint8_t d = 0; d < 8; d++) {
+            if (!kb_held(k, kdigits[d]) || kb_held(before, kdigits[d])) continue;   // newly pressed only
+            if (!rg_forward) {                            // held back: the keyboard sends RESTORE + digit
+                kernal_request = d;
+                rg_kmode = true;                          // RESTORE is not let through later
+            }
+            rg_digit = true;
+            rg_k = d;
+            kernal_taken(d);
+            printf("kernal %u chosen with RESTORE + %u\n", d + 1, d + 1);
+        }
+    }
     if (!r && rg_held) {
         rg_held = false;
-        if (rg_kmode) {                                   // RESTORE released: take the chosen kernal
-            settings_set_kernal(settings_kernal_list(), rg_k);
-            save_pending = true;
-            save_at = make_timeout_time_ms(SAVE_DELAY_MS);
+        if (rg_digit) {
+            // taken already when the digit was pressed
+        } else if (rg_kmode) {                            // RESTORE released: take the chosen kernal
             kernal_request = rg_k;
-            char a[16];
-            snprintf(a, sizeof(a), "Kernal %u", rg_k + 1);
-            message(a, settings_kernal_name(settings_kernal_list(), rg_k));
-            board_beep_ok();
+            kernal_taken(rg_k);
         } else if (!rg_forward) {
             restore_tap = true;                           // a normal short RESTORE
         }
@@ -494,6 +521,7 @@ static void restore_gate(bool r) {
 static bool kernal_browse(bool next) {
     if (!rg_held || rg_forward) return false;
     rg_kmode = true;
+    rg_digit = false;                                 // Prev / Next after a digit: taken on release again
     rg_k = (uint8_t)((rg_k + (next ? 1 : 7)) % 8);
     char a[16];
     snprintf(a, sizeof(a), "Kernal %u ?", rg_k + 1);
@@ -596,7 +624,7 @@ bool ui_tick(const kb_state_t *k) {
         press_since = get_absolute_time();
         long_fired = false;
     }
-    restore_gate(k->restore);
+    restore_gate(k, &before);
     // in the menu: one key held -> backwards, repeated
     if (menu && !combo && (p != n) &&
         absolute_time_diff_us(press_since, get_absolute_time()) >= LONG_MS * 1000) {
