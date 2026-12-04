@@ -9,9 +9,6 @@
 // pressed key is stored with the modifiers held at that moment (SHIFT, CTRL, C=). A modifier alone
 // is stored only while another one is held (SHIFT + C= switches the character set). C= + any
 // F-key ends the recording. Played back like macro.c: every key 70 ms pressed, 50 ms released.
-// Pauses (0.2.13-test3): a gap of PAUSE_MIN_MS or more between two key presses is stored as well
-// (up to PAUSE_MAX_DS) and waited for when playing - e.g. LOAD"$",8 + RETURN, wait, LIST: while the C64
-// loads, the KERNAL does not read the keyboard, keys typed then are lost.
 //
 // Stored in two flash sectors of their own right below the Bluetooth flash bank (the BTstack TLV
 // store is too small for 8 KB, and the pairing keys stay apart). A firmware update (UF2) does not
@@ -36,10 +33,6 @@
 #define PRESS_MS   70
 #define RELEASE_MS 50
 
-#define PAUSE_MIN_MS 500
-#define PAUSE_MAX_DS 300            // 30 s
-#define PAUSE        0x8000         // entry = PAUSE | tenths of a second
-
 // one key press: matrix code (bits 0..5) and the modifiers (bits 8..10)
 #define MOD_SHIFT 0x100
 #define MOD_CTRL  0x200
@@ -59,7 +52,6 @@ static union { store_t s; uint8_t raw[FTEXT_SIZE]; } st __attribute__((aligned(4
 static int      rec_slot = -1;
 static uint16_t rec[FTEXT_MAX];
 static uint16_t rec_n;
-static absolute_time_t rec_last;            // last stored key press (for the pauses)
 
 static int      play_slot = -1;
 static uint16_t play_pos;
@@ -127,7 +119,6 @@ void ftext_record_start(int slot) {
     if (slot < 0 || slot >= FTEXT_SLOTS) return;
     rec_slot = slot;
     rec_n = 0;
-    rec_last = nil_time;
 }
 
 int ftext_recording(void) { return rec_slot; }
@@ -141,16 +132,7 @@ void ftext_record_keys(const kb_state_t *now, const kb_state_t *before) {
         if (is_mod(code) && !m) continue;                                  // SHIFT / CTRL / C= alone
         if (ftext_fkeys_masked(now) && (code == C_F1 || code == C_F3 || code == C_F5 || code == C_F7))
             continue;                                                      // C= + F-key: the end
-        absolute_time_t now_t = get_absolute_time();
-        if (rec_n > 0 && rec_n < FTEXT_MAX - 1 && !is_nil_time(rec_last)) {
-            int64_t gap_ms = absolute_time_diff_us(rec_last, now_t) / 1000;
-            if (gap_ms >= PAUSE_MIN_MS) {
-                int64_t ds = (gap_ms + 50) / 100;
-                if (ds > PAUSE_MAX_DS) ds = PAUSE_MAX_DS;
-                rec[rec_n++] = (uint16_t)(PAUSE | ds);
-            }
-        }
-        if (rec_n < FTEXT_MAX) { rec[rec_n++] = (uint16_t)(code | m); rec_last = now_t; }
+        if (rec_n < FTEXT_MAX) rec[rec_n++] = (uint16_t)(code | m);
     }
 }
 
@@ -159,7 +141,7 @@ int ftext_record_stop(void) {
     int slot = rec_slot;
     rec_slot = -1;
     // ended with C= + SHIFT + F-key: the SHIFT + C= stored on the way there is not part of the text
-    while (rec_n > 0 && ((rec[rec_n - 1] & PAUSE) || is_mod((uint8_t)(rec[rec_n - 1] & 0x3F)))) rec_n--;
+    while (rec_n > 0 && is_mod((uint8_t)(rec[rec_n - 1] & 0x3F))) rec_n--;
     st.s.len[slot] = rec_n;
     memset(st.s.keys[slot], 0, sizeof(st.s.keys[slot]));
     memcpy(st.s.keys[slot], rec, rec_n * sizeof(rec[0]));
@@ -207,11 +189,6 @@ void ftext_tick(kb_state_t *out) {
         } else if (play_pos < st.s.len[play_slot]) {
             uint16_t k = st.s.keys[play_slot][play_pos++];
             memset(&play_out, 0, sizeof(play_out));
-            if (k & PAUSE) {                               // wait, no key
-                play_next = make_timeout_time_ms((k & 0x7FFF) * 100u);
-                *out = play_out;
-                return;
-            }
             kb_press_code(&play_out, (uint8_t)(k & 0x3F));
             if (k & MOD_SHIFT) kb_press(&play_out, KB_LSHIFT_COL, KB_LSHIFT_ROW);
             if (k & MOD_CTRL)  kb_press(&play_out, KB_CTRL_COL, KB_CTRL_ROW);
@@ -242,7 +219,6 @@ int ftext_set_text(int slot, const char *text) {
     for (const char *p = text; *p && n < FTEXT_MAX; p++) {
         uint8_t code;
         bool shift;
-        if (*p == '~') { st.s.keys[slot][n++] = PAUSE | 10; continue; }      // ~ = 1 s pause
         if (*p == '|') { code = C_RETURN; shift = false; }
         else if (!macro_char_key(*p, &code, &shift)) continue;
         st.s.keys[slot][n++] = (uint16_t)(code | (shift ? MOD_SHIFT : 0));
@@ -256,7 +232,6 @@ void ftext_print(int slot) {
     printf("C= + %s (%u key presses): ", ftext_slot_name(slot), n);
     for (uint16_t i = 0; i < n; i++) {
         uint16_t k = st.s.keys[slot][i];
-        if (k & PAUSE) { printf("{%u.%u s}", (k & 0x7FFF) / 10, (k & 0x7FFF) % 10); continue; }
         uint8_t code = (uint8_t)(k & 0x3F);
         char c = (k & (MOD_CTRL | MOD_CMDR)) ? 0 : macro_key_char(code, (k & MOD_SHIFT) != 0);
         if (c == '\r') printf("|");

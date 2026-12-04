@@ -37,7 +37,6 @@
 // too), C= + an F-key ends it. While C= (without CTRL) is held, the F-keys do not go out.
 //   !m       list             !m<1..8>          show one        !m<1..8> <text>   set (| = RETURN)
 //   !m<n>-   empty            !mr<n>            record          !mp<n>            play
-// Pauses of 0.5 s or more while recording are stored too and waited for (C64 loading); ~ = 1 s in !m<n> <text>.
 //
 // Coupling: the keyboard only talks to ONE Pico64 (see ble_link.c). Hold C= + CTRL while
 // switching on (or menu "Bluetooth: neu koppeln"): the coupled Pico64 is forgotten, the keyboard
@@ -72,7 +71,7 @@
 #include "board.h"
 
 #define PRODUCT     "C64 Keyboard Pico"
-#define FW_VERSION  "0.2.13-test3"
+#define FW_VERSION  "0.2.13-test4"
 #define INFO_PREFIX "c64kbp v"
 
 // The timer runs every 1 ms. The keyboard is scanned every 1 ms with the cable to the
@@ -228,7 +227,7 @@ static int fkey_slot(int f) {
 static void ftext_command(const char *a) {
     if (!*a) {
         for (int f = 1; f <= 8; f++) ftext_print(fkey_slot(f));
-        printf("!m<1..8> <text> sets C= + F<n> (| = RETURN, ~ = 1 s pause, lower case = without SHIFT), !m<n>- empties it,\n"
+        printf("!m<1..8> <text> sets C= + F<n> (| = RETURN, lower case = without SHIFT), !m<n>- empties it,\n"
                "!mr<n> records on the keyboard (end: C= + F-key), !mp<n> plays it\n");
         return;
     }
