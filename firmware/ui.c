@@ -660,6 +660,24 @@ bool ui_tick(const kb_state_t *k) {
         }
     }
 
+    // RESTORE going out to the Pico64 (Bluetooth / cable): tones when its reset (3 s) and hard reset (5 s)
+    // times are reached - the Pico64 counts from when it gets RESTORE (after the hold-back time here)
+    static bool pr_out;
+    static absolute_time_t pr_since;
+    static int pr_level;
+    bool pr = ui_restore_out() && (ble_link_ready() || wire_connected()) && !menu;
+    if (pr && !pr_out) { pr_since = get_absolute_time(); pr_level = 0; }
+    pr_out = pr;
+    if (pr) {
+        int64_t ms = absolute_time_diff_us(pr_since, get_absolute_time()) / 1000;
+        if (pr_level == 0 && ms >= 3000) { pr_level = 1; board_tone(2000, 150); message("Reset", "halten = Hard-Reset"); }
+        if (pr_level == 1 && ms >= 5000) {
+            pr_level = 2;
+            board_tone(2000, 150); board_tone(0, 50); board_tone(2000, 150);
+            message("Hard-Reset", "loslassen");
+        }
+    }
+
     // menu entry "Kernal-Namen": the keyboard types the name (keys do not go to the C64 then)
     bool naming = menu && item == M_KNAMES;
     if (naming) {
