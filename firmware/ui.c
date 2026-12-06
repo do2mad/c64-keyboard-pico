@@ -660,7 +660,7 @@ bool ui_tick(const kb_state_t *k) {
         }
     }
 
-    // RESTORE going out to the Pico64 (Bluetooth / cable): tones when its reset (3 s) and hard reset (5 s)
+    // RESTORE going out to the Pico64 (Bluetooth / cable): tones when its reset (2 s) and hard reset (4 s)
     // times are reached - the Pico64 counts from when it gets RESTORE (after the hold-back time here)
     static bool pr_out;
     static absolute_time_t pr_since;
@@ -670,8 +670,8 @@ bool ui_tick(const kb_state_t *k) {
     pr_out = pr;
     if (pr) {
         int64_t ms = absolute_time_diff_us(pr_since, get_absolute_time()) / 1000;
-        if (pr_level == 0 && ms >= 3000) { pr_level = 1; board_tone(2000, 150); message("Reset", "halten = Hard-Reset"); }
-        if (pr_level == 1 && ms >= 5000) {
+        if (pr_level == 0 && ms >= 2000) { pr_level = 1; board_tone(2000, 150); message("Reset", "halten = Hard-Reset"); }
+        if (pr_level == 1 && ms >= 4000) {
             pr_level = 2;
             board_tone(2000, 150); board_tone(0, 50); board_tone(2000, 150);
             message("Hard-Reset", "loslassen");
