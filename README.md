@@ -14,7 +14,7 @@ C64 Keyboard ──J1 cable──> Pico 2 W (CBM2 PCB) ──Bluetooth or cable 
 
 ![C64 Keyboard with Pico 2 W](docs/images/top.jpg)
 
-> **Status v0.2.12:** built and tested on Martin's keyboard: Bluetooth to the Pico64 with coupling,
+> **Status v0.2.13:** built and tested on Martin's keyboard: Bluetooth to the Pico64 with coupling,
 > USB keyboard, display with menu, speaker, LED strip, battery with sleep mode. Coupling with several Pico64 in the
 > same room is not tried yet.
 
@@ -56,7 +56,9 @@ In detail with all menu entries: **[user guide](docs/USAGE.md)**
 | CTRL + C= + F1 | types version and supply, e.g. `c64kbp v0.2.12 akku 3.92v 80%` |
 | CTRL + C= + F7 | sleep right now (on the battery), a letter key wakes it up |
 | CTRL + C= + F3 / F5 | the Pico64's info / kernal switching on-off (Pico64 0.15.0 or newer) |
-| RESTORE + 1 … 8, hold RESTORE | choose a kernal, reset / hard reset (Pico64 0.15.0 or newer, if switched on there) |
+| RESTORE + 1 … 8, hold RESTORE | choose a kernal, reset / hard reset (Pico64 0.15.0 or newer, if switched on there); from 0.2.13 the display also shows RESTORE + digit, while held it beeps at the reset (Pico64 0.15.1: after a good 3 s) and the hard reset |
+| **CTRL + F1 … F8** short | play your own text (from 0.2.13, F2/F4/F6/F8 with SHIFT) |
+| **hold CTRL + F key 2 s** | record a text: then type as usual (it goes to the C64 as always), end with CTRL + F key; 8 texts of 500 keys each |
 | **hold RESTORE + Prev / Next**, let go of RESTORE | kernal back / forward with its name on the display (from 0.2.12, menu "Kernal"), on USB with VICE Alt+8 / Alt+C |
 | C= + CTRL while switching on | forget the coupled Pico64 and couple again (see below) |
 | RESTORE + F1 / F2 / F3 / F5 / F7 / F8 | USB output: MiSTer / VICE / PC DE / PC US / Mac DE / Mac US |
@@ -86,8 +88,9 @@ The menu texts are German.
 | Ruhemodus (sleep mode) | after 5 min · **10 min** · 20 min · 30 min · never (battery only) |
 | Ruhemodus-Toene (sleep tones) | **Ein** · Aus (warning, sleep, wake-up tones, independent of "Ton") |
 | Betrieb (operation) | **Akku (Bluetooth)** (battery) · Kabel (cable) |
-| Kernal | **Aus** (off) · Liste 1 · Liste 2 · Liste 3 (kernal choice with RESTORE + Prev / Next) |
+| Kernal | **Aus** (off) · Liste 1 · Liste 2 · Liste 3 (list), each with 8 or 7 kernals (7 = C64C switch, Pico64 0.15.1 or newer with `!km7`) |
 | Kernal-Namen (kernal names) | 8 names per list, typed on the keyboard (up to 12 characters) |
+| F-Texte (F-key texts) | Prev chooses F1 … F8, RETURN starts recording, SHIFT + CLR/HOME empties it |
 | Display | none · **0.91" 128x32** · 0.96" 128x64 · 1.3" SH1106 |
 | Display drehen | turned 180°: no · yes |
 | Bluetooth | couple again (shows the coupled Pico64, e.g. `3f2a`) |

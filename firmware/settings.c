@@ -63,16 +63,33 @@ static void load_kernal_names(void) {
     }
 }
 
+static bool ksel_valid(void) {
+    uint8_t m = cfg.kernal_sel & 0xE0;
+    return m == KERNAL_SEL_MARK || m == KERNAL_SEL_MARK7;
+}
+
+uint8_t settings_kernal_count(void) {
+    return (cfg.kernal_sel & 0xE0) == KERNAL_SEL_MARK7 ? 7 : 8;
+}
+
 uint8_t settings_kernal_list(void) {
-    return (cfg.kernal_sel & 0xE0) == KERNAL_SEL_MARK ? (cfg.kernal_sel & 3) : 0;
+    return ksel_valid() ? (cfg.kernal_sel & 3) : 0;
 }
 
 uint8_t settings_kernal_cur(void) {
-    return (cfg.kernal_sel & 0xE0) == KERNAL_SEL_MARK ? ((cfg.kernal_sel >> 2) & 7) : 0;
+    uint8_t c = ksel_valid() ? ((cfg.kernal_sel >> 2) & 7) : 0;
+    return c < settings_kernal_count() ? c : 0;
 }
 
-void settings_set_kernal(uint8_t list, uint8_t cur) {
-    cfg.kernal_sel = (uint8_t)(KERNAL_SEL_MARK | ((cur & 7) << 2) | (list & 3));
+static void set_sel(uint8_t count, uint8_t list, uint8_t cur) {
+    if (cur >= count) cur = 0;
+    cfg.kernal_sel = (uint8_t)((count == 7 ? KERNAL_SEL_MARK7 : KERNAL_SEL_MARK) | ((cur & 7) << 2) | (list & 3));
+}
+
+void settings_set_kernal(uint8_t list, uint8_t cur) { set_sel(settings_kernal_count(), list, cur); }
+
+void settings_set_kernal_count(uint8_t count) {
+    set_sel(count == 7 ? 7 : 8, settings_kernal_list(), settings_kernal_cur());
 }
 
 const char *settings_kernal_name(uint8_t list, uint8_t k) {

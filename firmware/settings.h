@@ -44,10 +44,13 @@ uint32_t settings_sleep_min(void); // sleep mode after minutes, 0 = never
 
 // Kernal switching via the Pico64 (RESTORE + Prev / Next), three name lists
 #define KERNAL_NAME_LEN  12
-#define KERNAL_SEL_MARK  0xA0       // bits 7..5: the byte is valid (older settings had 0 / 1 there)
+#define KERNAL_SEL_MARK  0xA0       // bits 7..5: the byte is valid (older settings had 0 / 1 there), 8 kernals
+#define KERNAL_SEL_MARK7 0xC0       // the same with 7 kernals (C64C 250469 switch: bank 0 = BASIC, 0.2.13)
 uint8_t settings_kernal_list(void);          // 0 = off, 1..3
 uint8_t settings_kernal_cur(void);           // 0..7 = kernal 1..8 (last chosen by this keyboard)
+uint8_t settings_kernal_count(void);         // 8, or 7 with the C64C switch
 void    settings_set_kernal(uint8_t list, uint8_t cur);
+void    settings_set_kernal_count(uint8_t count);
 const char *settings_kernal_name(uint8_t list, uint8_t k);   // list 1..3, k 0..7, "" = no name
 void    settings_set_kernal_name(uint8_t list, uint8_t k, const char *name);
 void    settings_save_kernal_names(uint8_t list);

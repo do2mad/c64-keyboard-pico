@@ -121,6 +121,26 @@ den Kernal, den sie selbst zuletzt gewählt hat.
 **Am USB mit VICE** bedeutet RESTORE + Prev / Next **Alt+8** (Diskette) / **Alt+C** (Modul), mit
 MiSTer **F12** – ebenfalls wie bei Sven.
 
+Ab 0.2.13 zeigt das Display auch die Wahl mit **RESTORE + 1 … 8**. Hält man RESTORE lange, piept die
+Tastatur, wenn der Pico64 den Reset auslöst (Pico64 0.15.1: 1 s Rückhalt + 2 s = gut 3 s), und doppelt
+beim Hard-Reset (2 s später). Für den **C64C-Umschalter** (7 Kernals, Pico64 `!km7`) im Menü „Kernal“
+die Liste mit „7 Kernal“ wählen – dann laufen Prev / Next bei 7 um.
+
+### Eigene Texte: CTRL + F1 … F8
+
+Ab 0.2.13 merkt sich die Tastatur **8 Texte** mit je 500 Tasten (mit SHIFT, CTRL und C=, also auch
+RETURN, Cursor, Farben und Grafikzeichen):
+
+- **CTRL + F1 / F3 / F5 / F7** kurz, mit SHIFT **F2 / F4 / F6 / F8**: Text abspielen.
+- **CTRL + F-Taste 2 s halten:** Aufnahme in diese Taste (Ton, Display „Aufnahme“). Dann ganz normal
+  tippen – alles geht wie immer an den C64. **CTRL + F-Taste** beendet und speichert.
+- Oder im Menü „F-Texte“: Prev wählt die Taste, RETURN startet die Aufnahme.
+- Beim Laden fragt der C64 die Tastatur nicht ab – für „Laden und danach LIST“ den Tastaturpuffer
+  nutzen: `poke631,76:poke632,201:poke633,13:poke198,3:lO"$",8` + RETURN als Text aufnehmen.
+- Konsole: `!m` Liste, `!m1 text` setzen (`|` = RETURN), `!m1-` leeren, `!mr1` / `!mp1`.
+- Der Pico64 ab 0.15.1 hat dieselbe Bedienung für die echte C64-Tastatur, mit eigenen Makros. Die
+  Tastatur fängt CTRL + F-Taste selbst ab, der Pico64 bekommt es von ihr nicht.
+
 ## 5. Das Menü
 
 **Öffnen:** Prev und Next zusammen **1 Sekunde** halten. Ein kurzer Ton bestätigt.
@@ -167,13 +187,14 @@ Ausschalten und bei einem Firmware-Update erhalten.
 | 11 | Ruhemodus | nach 5 min · **nach 10 min** · nach 20 min · nach 30 min · nie | am Akku ohne Tastendruck in den Ruhemodus (Abschnitt 8) |
 | 12 | Ruhemodus-Toene | **Ein** · Aus | Warn-, Einschlaf- und Wecktöne – unabhängig von „Ton“, nur hier bewusst abschaltbar |
 | 13 | Betrieb | **Akku (Bluetooth)** · Kabel | Verbindung zum Pico64; Kabel: Bluetooth aus, kein Ruhemodus nach Zeit (Abschnitt 3) |
-| 14 | Kernal | **Aus** · Liste 1 · Liste 2 · Liste 3 | Kernal-Wahl mit RESTORE + Prev / Next und welche Namensliste gilt (Abschnitt 4) |
+| 14 | Kernal | **Aus** · Liste 1, 8 Kernal · … · Liste 3, 7 Kernal | Kernal-Wahl mit RESTORE + Prev / Next, welche Namensliste gilt und wie viele Kernals (7 = C64C-Umschalter am Pico64 mit `!km7`, ab 0.2.13; Abschnitt 4) |
 | 15 | Kernal-Namen | z. B. `L1 K3:JiffyDOS_` | Prev = Kernal 1–8 wählen, Namen **auf der Tastatur tippen** (bis 12 Zeichen, DEL löscht, SHIFT + CLR leert); solange der Punkt angezeigt wird, geht nichts an den C64. Gilt für die gewählte Liste (bei „Aus“ Liste 1), gespeichert beim Schließen |
-| 16 | Display | keins · **0,91" 128x32** · 0,96" 128x64 · 1,3" SH1106 | Art des Displays, wird beim Schließen übernommen |
-| 17 | Display drehen | **nein** · ja | um 180° gedreht, falls das Display andersherum eingebaut ist |
-| 18 | Bluetooth | neu koppeln (zeigt den gekoppelten Pico64) | Prev = neu koppeln (Abschnitt 3), das Menü schließt sich dabei |
-| 19 | Info | Firmware-Version | nur Anzeige |
-| 20 | Ende | speichern | Prev = Menü schließen |
+| 16 | F-Texte | z. B. `CTRL+F1 9 Tasten` | Prev = F1 … F8 wählen, RETURN = Aufnahme starten (Menü schließt sich), SHIFT + CLR/HOME = leeren (Abschnitt 4) |
+| 17 | Display | keins · **0,91" 128x32** · 0,96" 128x64 · 1,3" SH1106 | Art des Displays, wird beim Schließen übernommen |
+| 18 | Display drehen | **nein** · ja | um 180° gedreht, falls das Display andersherum eingebaut ist |
+| 19 | Bluetooth | neu koppeln (zeigt den gekoppelten Pico64) | Prev = neu koppeln (Abschnitt 3), das Menü schließt sich dabei |
+| 20 | Info | Firmware-Version | nur Anzeige |
+| 21 | Ende | speichern | Prev = Menü schließen |
 
 **LED-Streifen am Akku:** Ein WS2812B-Streifen braucht auch dunkel etwa 1 mA pro LED, leuchtend
 deutlich mehr. Für lange Akkulaufzeit „Auto“ wählen oder den Streifen abziehen.
@@ -250,7 +271,8 @@ sinnlos. Wer sie nicht möchte, schaltet sie bewusst mit „Ruhemodus-Toene: Aus
 | CTRL + C= + F7 | sofort in den Ruhemodus (am Akku) |
 | CTRL + C= + F3 | Info des Pico64 auf den C64 tippen (Pico64 ab 0.15.0) |
 | CTRL + C= + F5 | Kernal-Umschaltung des Pico64 an / aus (Pico64 ab 0.15.0) |
-| RESTORE + 1 … 8 / RESTORE 1,5 s / 3 s halten | Kernal wählen / Reset / Hard-Reset (Pico64 ab 0.15.0, dort eingeschaltet) |
+| RESTORE + 1 … 8 / RESTORE halten | Kernal wählen / Reset / Hard-Reset (Pico64 ab 0.15.0, dort eingeschaltet; Pico64 0.15.1: gut 3 s / 5 s, mit Ton) |
+| CTRL + F1 … F8 kurz / 2 s halten | eigenen Text abspielen / aufnehmen (ab 0.2.13) |
 | Buchstaben-/Zifferntaste | aus dem Ruhemodus aufwecken |
 | RESTORE + F1 / F2 / F3 / F5 / F7 / F8 | USB-Ausgabe wählen (nur am USB) |
 | RESTORE 3 s / 5 s halten | Soft- / Hard-Reset in VICE (nur USB-Ausgabe VICE) |

@@ -119,6 +119,26 @@ press goes to the C64 on release (RUN/STOP + RESTORE works), held longer than a 
 **On USB with VICE** RESTORE + Prev / Next means **Alt+8** (disk) / **Alt+C** (cartridge), with MiSTer
 **F12** – also like Sven's firmware.
 
+From 0.2.13 the display also shows the choice with **RESTORE + 1 … 8**. Holding RESTORE, the keyboard
+beeps when the Pico64 does the reset (Pico64 0.15.1: 1 s held back + 2 s = a good 3 s), and twice at
+the hard reset (2 s later). For the **C64C switch** (7 kernals, Pico64 `!km7`) choose the list with
+"7 Kernal" in the menu "Kernal" – Prev / Next then wrap at 7.
+
+### Your own texts: CTRL + F1 … F8
+
+From 0.2.13 the keyboard keeps **8 texts** of 500 keys each (with SHIFT, CTRL and C=, so RETURN,
+cursor keys, colours and graphic characters too):
+
+- **CTRL + F1 / F3 / F5 / F7** short, with SHIFT **F2 / F4 / F6 / F8**: play the text.
+- **Hold CTRL + F key 2 s:** record into this key (beep, display "Aufnahme"). Then type as usual –
+  everything goes to the C64 as always. **CTRL + F key** ends and stores it.
+- Or in the menu "F-Texte": Prev chooses the key, RETURN starts recording.
+- While loading the C64 does not scan the keyboard – for "load, then LIST" use the keyboard buffer:
+  record `poke631,76:poke632,201:poke633,13:poke198,3:lO"$",8` + RETURN as a text.
+- Console: `!m` list, `!m1 text` set (`|` = RETURN), `!m1-` empty, `!mr1` / `!mp1`.
+- The Pico64 0.15.1 or newer works the same way for the real C64 keyboard, with its own macros. The
+  keyboard catches CTRL + F key itself, the Pico64 never gets it from it.
+
 ## 5. The menu
 
 **Open:** hold Prev and Next together for **1 second**. A short beep confirms.
@@ -164,13 +184,14 @@ display briefly shows "Gespeichert" (saved). The settings survive switching off 
 | 11 | Ruhemodus (sleep mode) | nach (after) 5 min · **10 min** · 20 min · 30 min · nie (never) | on the battery: sleep after this time without keys (section 8) |
 | 12 | Ruhemodus-Toene (sleep tones) | **Ein** · Aus | warning, sleep and wake-up tones – independent of "Ton", switched off only here, on purpose |
 | 13 | Betrieb (operation) | **Akku (Bluetooth)** (battery) · Kabel (cable) | link to the Pico64; cable: Bluetooth off, no sleep after time (section 3) |
-| 14 | Kernal | **Aus** (off) · Liste 1 · Liste 2 · Liste 3 (list) | kernal choice with RESTORE + Prev / Next and which name list applies (section 4) |
+| 14 | Kernal | **Aus** (off) · Liste 1, 8 Kernal · … · Liste 3, 7 Kernal (list) | kernal choice with RESTORE + Prev / Next, which name list applies and how many kernals (7 = C64C switch on the Pico64 with `!km7`, from 0.2.13; section 4) |
 | 15 | Kernal-Namen (kernal names) | e.g. `L1 K3:JiffyDOS_` | Prev = choose kernal 1–8, **type the name on the keyboard** (up to 12 characters, DEL deletes, SHIFT + CLR clears); while this entry is shown nothing goes to the C64. For the chosen list ("Aus": list 1), saved when the menu closes |
-| 16 | Display | keins (none) · **0.91" 128x32** · 0.96" 128x64 · 1.3" SH1106 | display type, applied when the menu closes |
-| 17 | Display drehen (turn display) | **nein** · ja | turned by 180° if the display is mounted the other way round |
-| 18 | Bluetooth | neu koppeln (couple again), shows the coupled Pico64 | Prev = couple again (section 3), the menu closes |
-| 19 | Info | firmware version | display only |
-| 20 | Ende (end) | speichern (save) | Prev = close the menu |
+| 16 | F-Texte (F-key texts) | e.g. `CTRL+F1 9 Tasten` | Prev = choose F1 … F8, RETURN = start recording (the menu closes), SHIFT + CLR/HOME = empty it (section 4) |
+| 17 | Display | keins (none) · **0.91" 128x32** · 0.96" 128x64 · 1.3" SH1106 | display type, applied when the menu closes |
+| 18 | Display drehen (turn display) | **nein** · ja | turned by 180° if the display is mounted the other way round |
+| 19 | Bluetooth | neu koppeln (couple again), shows the coupled Pico64 | Prev = couple again (section 3), the menu closes |
+| 20 | Info | firmware version | display only |
+| 21 | Ende (end) | speichern (save) | Prev = close the menu |
 
 **LED strip on the battery:** a WS2812B strip draws about 1 mA per LED even when dark, much more when
 lit. For a long battery life choose "Auto" or unplug the strip.
@@ -244,7 +265,8 @@ would be useless. To get rid of them, switch them off on purpose with "Ruhemodus
 | CTRL + C= + F7 | sleep right now (on the battery) |
 | CTRL + C= + F3 | type the Pico64's info on the C64 (Pico64 0.15.0 or newer) |
 | CTRL + C= + F5 | the Pico64's kernal switching on / off (Pico64 0.15.0 or newer) |
-| RESTORE + 1 … 8 / hold RESTORE 1.5 s / 3 s | choose a kernal / reset / hard reset (Pico64 0.15.0 or newer, switched on there) |
+| RESTORE + 1 … 8 / hold RESTORE | choose a kernal / reset / hard reset (Pico64 0.15.0 or newer, switched on there; Pico64 0.15.1: a good 3 s / 5 s, with beeps) |
+| CTRL + F1 … F8 short / held 2 s | play / record your own text (from 0.2.13) |
 | letter / digit key | wake up from the sleep mode |
 | RESTORE + F1 / F2 / F3 / F5 / F7 / F8 | choose the USB output (USB only) |
 | hold RESTORE 3 s / 5 s | soft / hard reset in VICE (USB output VICE only) |

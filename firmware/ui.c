@@ -166,7 +166,7 @@ static const char *item_value(int i) {
     case M_KERNAL: {
         uint8_t l = settings_kernal_list();
         if (!l) return "Aus";
-        snprintf(buf, sizeof(buf), "Liste %u", l);
+        snprintf(buf, sizeof(buf), "Liste %u, %u Kernal", l, settings_kernal_count());
         return buf;
     }
     case M_KNAMES: {
@@ -218,7 +218,13 @@ static void item_change(int i, int dir) {
         if (!cfg.sleep_tones_off) { board_tone_always(500, 80); board_tone_always(800, 80); board_tone_always(1200, 120); }
         break;
     case M_LINK:   cfg.link = cfg.link == LINK_CABLE ? LINK_BT : LINK_CABLE; break;
-    case M_KERNAL: settings_set_kernal(wrap(settings_kernal_list() + dir, 0, 3), settings_kernal_cur()); break;
+    case M_KERNAL: {             // Aus, Liste 1..3 with 8 kernals, Liste 1..3 with 7 (C64C switch)
+        int v = settings_kernal_list() ? settings_kernal_list() + (settings_kernal_count() == 7 ? 3 : 0) : 0;
+        v = wrap(v + dir, 0, 6);
+        settings_set_kernal_count(v > 3 ? 7 : 8);
+        settings_set_kernal(v > 3 ? v - 3 : v, settings_kernal_cur());
+        break;
+    }
     case M_KNAMES: kname_k = wrap(kname_k + dir, 0, 7); break;
     case M_FTEXT:  ftext_f = wrap(ftext_f + dir, 1, 8); break;
     case M_OLED:   cfg.oled = wrap(cfg.oled + dir, 0, OLED_COUNT - 1); break;   // applied when closing
@@ -492,7 +498,7 @@ static void restore_gate(const kb_state_t *k, const kb_state_t *before) {
     if (r && !rg_forward && !rg_kmode && absolute_time_diff_us(rg_since, get_absolute_time()) >= RESTORE_GATE_MS * 1000)
         rg_forward = true;
     if (r && rg_held && settings_kernal_list() && !menu) {
-        for (uint8_t d = 0; d < 8; d++) {
+        for (uint8_t d = 0; d < settings_kernal_count(); d++) {
             if (!kb_held(k, kdigits[d]) || kb_held(before, kdigits[d])) continue;   // newly pressed only
             if (!rg_forward) {                            // held back: the keyboard sends RESTORE + digit
                 kernal_request = d;
@@ -522,7 +528,8 @@ static bool kernal_browse(bool next) {
     if (!rg_held || rg_forward) return false;
     rg_kmode = true;
     rg_digit = false;                                 // Prev / Next after a digit: taken on release again
-    rg_k = (uint8_t)((rg_k + (next ? 1 : 7)) % 8);
+    uint8_t cnt = settings_kernal_count();               // 8, or 7 with the C64C switch
+    rg_k = (uint8_t)((rg_k + (next ? 1 : cnt - 1)) % cnt);
     char a[16];
     snprintf(a, sizeof(a), "Kernal %u ?", rg_k + 1);
     const char *n = settings_kernal_name(settings_kernal_list(), rg_k);

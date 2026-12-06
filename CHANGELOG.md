@@ -2,6 +2,24 @@
 
 C64 Keyboard Pico. Neueste Version zuerst.
 
+## v0.2.13 – 2026-12-06
+
+### Deutsch
+
+- **Eigene Texte auf CTRL + F1 … F8:** kurz = abspielen, 2 s halten = aufnehmen (direkt auf der Tastatur tippen, geht wie immer an den C64), CTRL + F-Taste = Ende. 8 Texte mit je 500 Tasten (mit SHIFT, CTRL, C=), eigener Flash-Bereich. Auch im Menü „F-Texte“ und über die Konsole (`!m`). Gleiche Bedienung wie die Makros im Pico64 0.15.1.
+- **RESTORE + 1 … 8** wird jetzt auch im Display angezeigt (vorher nur Prev / Next).
+- **RESTORE lange halten:** Ton und Anzeige, wenn der Pico64 den Reset (nach gut 3 s) und den Hard-Reset auslöst (passend zum Pico64 0.15.1: 2 s / 4 s nach dem Weitergeben).
+- **Menü „Kernal“** mit 8 oder 7 Kernal je Liste – 7 für den C64C-Umschalter (Pico64 `!km7`), Prev / Next laufen dann bei 7 um.
+- Makro-Zeichen: `"` und `*` gingen nicht (standen versehentlich in einem Kommentar), neu `# & ' < > ? [ ] ^`.
+
+### English
+
+- **Your own texts on CTRL + F1 … F8:** short = play, held 2 s = record (type on the keyboard, it goes to the C64 as always), CTRL + F key = end. 8 texts of 500 keys each (with SHIFT, CTRL, C=), own flash area. Also in the menu "F-Texte" and from the console (`!m`). Same handling as the macros in the Pico64 0.15.1.
+- **RESTORE + 1 … 8** now shows on the display too (before: only Prev / Next).
+- **Holding RESTORE:** beep and display when the Pico64 does the reset (after a good 3 s) and the hard reset (matching the Pico64 0.15.1: 2 s / 4 s after RESTORE goes out).
+- **Menu "Kernal"** with 8 or 7 kernals per list – 7 for the C64C switch (Pico64 `!km7`), Prev / Next then wrap at 7.
+- Macro characters: `"` and `*` did not work (they ended up inside a comment by mistake), new `# & ' < > ? [ ] ^`.
+
 ## v0.2.12 – 2026-12-03
 
 ### Deutsch
