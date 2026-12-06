@@ -253,6 +253,42 @@ static void ftext_command(const char *a) {
     } else ftext_print(slot);
 }
 
+// web console (1mhz.de/Pico64/konsole.html): "!?" everything as "#" lines, "!=<key> <value>" sets one
+static void web_dump(void) {
+    printf("#dev c64kbp " FW_VERSION "\n");
+    printf("#info supply %s\n", battery_text(wire_powered()));
+    printf("#info link %s\n", wire_connected() ? "Kabel" : ble_link_ready() ? "Bluetooth" : "-");
+    printf("#cfg log %d\n", key_log ? 1 : 0);
+    ui_web_dump();
+    for (int f = 1; f <= 8; f++) {
+        printf("#ftx %d ", f);
+        ftext_print_text(fkey_slot(f));
+        printf("\n");
+    }
+    printf("#end\n");
+}
+
+static void web_set(const char *a) {
+    char key[16];
+    int n = 0;
+    while (*a == ' ') a++;
+    while (*a && *a != ' ' && n < (int)sizeof(key) - 1) key[n++] = (char)tolower((unsigned char)*a++);
+    key[n] = 0;
+    while (*a == ' ') a++;
+    if (!strcmp(key, "kname")) {                           // !=kname <list 1..3> <kernal 1..8> <name>
+        int l = 0, k = 0;
+        if (*a >= '1' && *a <= '3') l = *a++ - '0';
+        while (*a == ' ') a++;
+        if (*a >= '1' && *a <= '8') k = *a++ - '0';
+        if (*a == ' ') a++;
+        printf(ui_web_kname((uint8_t)l, (uint8_t)k, a) ? "#ok kname %d %d\n" : "#err kname %d %d\n", l, k);
+        return;
+    }
+    int r = ui_web_set(key, atoi(a));
+    if (r == 0) printf("#ok %s %d\n", key, atoi(a));
+    else printf("#err %s %s\n", key, r == -1 ? "unknown" : "out of range");
+}
+
 static void console(void) {
     int c;
     while ((c = getchar_timeout_us(0)) != PICO_ERROR_TIMEOUT) {
@@ -260,6 +296,8 @@ static void console(void) {
             if (line_len == 0) continue;
             line[line_len] = 0;
             if ((line[0] == '!') && (line[1] == 'm' || line[1] == 'M')) { ftext_command(line + 2); line_len = 0; continue; }
+            if (!strcmp(line, "!?")) { web_dump(); line_len = 0; continue; }
+            if (line[0] == '!' && line[1] == '=') { web_set(line + 2); line_len = 0; continue; }
             for (size_t i = 0; i < line_len; i++) line[i] = (char)tolower((unsigned char)line[i]);
             if (!strcmp(line, "d"))       { key_log = !key_log; printf("key log %s\n", key_log ? "on" : "off"); }
             else if (!strcmp(line, "!s")) status();

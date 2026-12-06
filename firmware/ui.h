@@ -34,4 +34,10 @@ void ui_ftext_recording(void);
 void ui_ftext_stored(int slot, int count);
 void ui_ftext_empty(int slot);
 
+/** Web console: "!?" lines (#set / #opt / #kname), "!=<key> <value>" (0 ok, -1 unknown key, -2 out of
+ *  range), "!=kname <list> <k> <name>". */
+void ui_web_dump(void);
+int  ui_web_set(const char *key, int value);
+bool ui_web_kname(uint8_t list, uint8_t k, const char *name);
+
 #endif

@@ -251,8 +251,13 @@ int ftext_set_text(int slot, const char *text) {
 }
 
 void ftext_print(int slot) {
+    printf("CTRL + %s (%u key presses): ", ftext_slot_name(slot), ftext_len(slot));
+    ftext_print_text(slot);
+    printf("\n");
+}
+
+void ftext_print_text(int slot) {
     uint16_t n = ftext_len(slot);
-    printf("C= + %s (%u key presses): ", ftext_slot_name(slot), n);
     for (uint16_t i = 0; i < n; i++) {
         uint16_t k = st.s.keys[slot][i];
         uint8_t code = (uint8_t)(k & 0x3F);
@@ -262,5 +267,4 @@ void ftext_print(int slot) {
         else printf("{%s%s%s%s}", (k & MOD_SHIFT) ? "SHIFT+" : "", (k & MOD_CTRL) ? "CTRL+" : "",
                     (k & MOD_CMDR) ? "C=+" : "", c64_key_name(code));
     }
-    printf("\n");
 }

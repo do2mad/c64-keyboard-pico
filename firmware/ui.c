@@ -147,6 +147,122 @@ static int ftext_slot_of(int f) { return (f & 1) ? (f - 1) / 2 : 4 + f / 2 - 1; 
 
 static uint8_t kname_list(void) { uint8_t l = settings_kernal_list(); return l ? l : 1; }
 
+// ---------------------------------------------------------------------------
+// web console (1mhz.de/Pico64/konsole.html): "!?" lists every menu value with its choices,
+// "!=<key> <value>" sets one (stored at once, like closing the menu)
+
+typedef struct { const char *key, *label; int lo, hi; } webitem_t;
+static const webitem_t webitems[] = {
+    { "btn", "Prev/Next", 0, BTN_COUNT - 1 },          { "led", "LED-Streifen", 0, ONOFF_COUNT - 1 },
+    { "effect", "LED-Effekt", 1, LED_MODES },          { "bright", "LED-Helligkeit", 0, 4 },
+    { "count", "LED-Anzahl", 1, LED_COUNT_MAX },       { "usbkbd", "USB-Tastatur", 0, 1 },
+    { "usb", "USB-Ausgabe", 0, OUT_COUNT - 1 },        { "sound", "Ton", 0, 1 },
+    { "tune", "Startmelodie", 0, 1 },                  { "dim", "Display aus", 0, DIM_COUNT - 1 },
+    { "sleep", "Ruhemodus", 1, SLEEP_COUNT },          { "sleeptone", "Ruhemodus-Toene", 0, 1 },
+    { "link", "Betrieb", LINK_BT, LINK_CABLE },        { "kernal", "Kernal", 0, 6 },
+    { "oled", "Display", 0, OLED_COUNT - 1 },          { "flip", "Display drehen", 0, 1 },
+};
+
+static int web_get(const char *k) {
+    if (!strcmp(k, "btn"))       return cfg.btn_func;
+    if (!strcmp(k, "led"))       return cfg.led_strip;
+    if (!strcmp(k, "effect"))    return cfg.led_mode;
+    if (!strcmp(k, "bright"))    return cfg.led_bright;
+    if (!strcmp(k, "count"))     return cfg.led_count;
+    if (!strcmp(k, "usbkbd"))    return cfg.usb_kbd_off;
+    if (!strcmp(k, "usb"))       return usb_out_mode();
+    if (!strcmp(k, "sound"))     return cfg.sound;
+    if (!strcmp(k, "tune"))      return cfg.start_tune;
+    if (!strcmp(k, "dim"))       return cfg.oled_dim;
+    if (!strcmp(k, "sleep"))     return cfg.sleep_sel ? cfg.sleep_sel : 2;
+    if (!strcmp(k, "sleeptone")) return cfg.sleep_tones_off;
+    if (!strcmp(k, "link"))      return cfg.link == LINK_CABLE ? LINK_CABLE : LINK_BT;
+    if (!strcmp(k, "kernal"))    return settings_kernal_list() ? settings_kernal_list() + (settings_kernal_count() == 7 ? 3 : 0) : 0;
+    if (!strcmp(k, "oled"))      return cfg.oled;
+    if (!strcmp(k, "flip"))      return cfg.oled_flip;
+    return -1;
+}
+
+static const char *web_opt(const char *k, int v, char *buf, size_t n) {
+    static const char *const btn[] = { "LED-Effekt", "Emulator" };
+    static const char *const bright[] = { "8", "16", "32", "64", "128" };
+    if (!strcmp(k, "btn"))       return btn[v];
+    if (!strcmp(k, "led"))       return onoff_name[v];
+    if (!strcmp(k, "effect"))    { snprintf(buf, n, "%d %s", v, ledstrip_mode_name(v)); return buf; }
+    if (!strcmp(k, "bright"))    return bright[v];
+    if (!strcmp(k, "usbkbd"))    return v ? "Aus (Konsole)" : "Ein";
+    if (!strcmp(k, "usb"))       return usb_out_mode_short((uint8_t)v);
+    if (!strcmp(k, "sound"))     return v ? "Ein" : "Aus";
+    if (!strcmp(k, "tune"))      return v ? "kurz" : "Jingle";
+    if (!strcmp(k, "dim"))       return dim_name[v];
+    if (!strcmp(k, "sleep"))     return sleep_name[v - 1];
+    if (!strcmp(k, "sleeptone")) return v ? "Aus" : "Ein";
+    if (!strcmp(k, "link"))      return v == LINK_CABLE ? "Kabel" : "Akku (Bluetooth)";
+    if (!strcmp(k, "kernal")) {
+        if (!v) return "Aus";
+        snprintf(buf, n, "Liste %d, %d Kernal", v > 3 ? v - 3 : v, v > 3 ? 7 : 8);
+        return buf;
+    }
+    if (!strcmp(k, "oled"))      return oled_name[v];
+    if (!strcmp(k, "flip"))      return v ? "ja" : "nein";
+    return NULL;                                       // a plain number
+}
+
+void ui_web_dump(void) {
+    char buf[32];
+    for (size_t i = 0; i < sizeof(webitems) / sizeof(webitems[0]); i++) {
+        const webitem_t *w = &webitems[i];
+        printf("#set %s %d %d %d %s\n", w->key, web_get(w->key), w->lo, w->hi, w->label);
+        for (int v = w->lo; v <= w->hi; v++) {
+            const char *o = web_opt(w->key, v, buf, sizeof(buf));
+            if (!o) break;
+            printf("#opt %s %d %s\n", w->key, v, o);
+        }
+    }
+    for (uint8_t l = 1; l <= 3; l++)
+        for (uint8_t k = 0; k < 8; k++) printf("#kname %u %u %s\n", l, k + 1, settings_kernal_name(l, k));
+}
+
+int ui_web_set(const char *k, int v) {
+    const webitem_t *w = NULL;
+    for (size_t i = 0; i < sizeof(webitems) / sizeof(webitems[0]); i++) if (!strcmp(webitems[i].key, k)) w = &webitems[i];
+    if (!w) return -1;
+    if (v < w->lo || v > w->hi) return -2;
+    if (!strcmp(k, "btn"))            cfg.btn_func = (uint8_t)v;
+    else if (!strcmp(k, "led"))       cfg.led_strip = (uint8_t)v;
+    else if (!strcmp(k, "effect"))    cfg.led_mode = (uint8_t)v;
+    else if (!strcmp(k, "bright"))    cfg.led_bright = (uint8_t)v;
+    else if (!strcmp(k, "count"))     cfg.led_count = (uint8_t)v;
+    else if (!strcmp(k, "usbkbd"))    cfg.usb_kbd_off = (uint8_t)v;
+    else if (!strcmp(k, "usb"))       usb_out_set_mode((uint8_t)v);
+    else if (!strcmp(k, "sound"))     cfg.sound = (uint8_t)v;
+    else if (!strcmp(k, "tune"))      cfg.start_tune = (uint8_t)v;
+    else if (!strcmp(k, "dim"))       cfg.oled_dim = (uint8_t)v;
+    else if (!strcmp(k, "sleep"))     cfg.sleep_sel = (uint8_t)v;
+    else if (!strcmp(k, "sleeptone")) cfg.sleep_tones_off = (uint8_t)v;
+    else if (!strcmp(k, "link"))      cfg.link = (uint8_t)v;
+    else if (!strcmp(k, "kernal")) {
+        settings_set_kernal_count(v > 3 ? 7 : 8);
+        settings_set_kernal((uint8_t)(v > 3 ? v - 3 : v), settings_kernal_cur());
+    }
+    else if (!strcmp(k, "oled"))      cfg.oled = (uint8_t)v;
+    else if (!strcmp(k, "flip"))      cfg.oled_flip = (uint8_t)v;
+    settings_save();
+    if (cfg.oled != applied_oled || cfg.oled_flip != applied_flip) apply_display();
+    redraw_at = get_absolute_time();
+    return 0;
+}
+
+bool ui_web_kname(uint8_t list, uint8_t k, const char *name) {
+    if (list < 1 || list > 3 || k < 1 || k > 8) return false;
+    char n[KERNAL_NAME_LEN + 1];
+    snprintf(n, sizeof(n), "%s", name);
+    settings_set_kernal_name(list, (uint8_t)(k - 1), n);
+    settings_save_kernal_names(list);
+    redraw_at = get_absolute_time();
+    return true;
+}
+
 static const char *item_value(int i) {
     static char buf[24];
     switch (i) {

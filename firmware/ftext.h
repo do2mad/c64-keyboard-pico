@@ -39,5 +39,6 @@ bool ftext_clear(int slot);                         // and store
 /** Console: set a slot from text (macro.c characters, | = RETURN), and store. */
 int  ftext_set_text(int slot, const char *text);
 void ftext_print(int slot);                         // console: the slot as text
+void ftext_print_text(int slot);                    // only the text (| = RETURN, {..} = other keys)
 
 #endif
