@@ -32,9 +32,10 @@
 //
 // CTRL + C= + F1 types firmware version and supply voltage, e.g. "c64kbp v0.2.0 akku 3.92v 80%".
 //
-// F-key texts (ftext.c, 0.2.13): C= + F1..F8 types the text stored for that key. Recorded on the
-// keyboard: menu "F-Texte", choose the key with Prev, RETURN - then type as usual (it goes to the C64
-// too), C= + an F-key ends it. While C= (without CTRL) is held, the F-keys do not go out.
+// F-key texts (ftext.c, 0.2.13): CTRL + F1..F8 (short) types the text stored for that key. Recorded on
+// the keyboard: CTRL + F-key held 2 s (or menu "F-Texte", choose the key with Prev, RETURN) - then type
+// as usual (it goes to the C64 too), CTRL + an F-key ends it. While CTRL (without C=) is held, the
+// F-keys do not go out. (test1..6: C= + F-key - now CTRL like the Pico64 macros.)
 //   !m       list             !m<1..8>          show one        !m<1..8> <text>   set (| = RETURN)
 //   !m<n>-   empty            !mr<n>            record          !mp<n>            play
 //
@@ -71,7 +72,7 @@
 #include "board.h"
 
 #define PRODUCT     "C64 Keyboard Pico"
-#define FW_VERSION  "0.2.13-test6"
+#define FW_VERSION  "0.2.13-test7"
 #define INFO_PREFIX "c64kbp v"
 
 // The timer runs every 1 ms. The keyboard is scanned every 1 ms with the cable to the
@@ -227,8 +228,8 @@ static int fkey_slot(int f) {
 static void ftext_command(const char *a) {
     if (!*a) {
         for (int f = 1; f <= 8; f++) ftext_print(fkey_slot(f));
-        printf("!m<1..8> <text> sets C= + F<n> (| = RETURN, lower case = without SHIFT), !m<n>- empties it,\n"
-               "!mr<n> records on the keyboard (end: C= + F-key), !mp<n> plays it\n");
+        printf("!m<1..8> <text> sets CTRL + F<n> (| = RETURN, lower case = without SHIFT), !m<n>- empties it,\n"
+               "!mr<n> records on the keyboard (end: CTRL + F-key), !mp<n> plays it\n");
         return;
     }
     char op = 0;
@@ -240,14 +241,14 @@ static void ftext_command(const char *a) {
         if (ftext_recording() >= 0) ftext_record_stop();
         ftext_record_start(slot);
         ui_ftext_recording();
-        printf("recording C= + %s - type on the keyboard, C= + an F-key ends it\n", ftext_slot_name(slot));
+        printf("recording CTRL + %s - type on the keyboard, CTRL + an F-key ends it\n", ftext_slot_name(slot));
     } else if (op == 'p') {
-        if (macro_busy() || !ftext_play(slot)) printf("C= + %s: empty or busy\n", ftext_slot_name(slot));
+        if (macro_busy() || !ftext_play(slot)) printf("CTRL + %s: empty or busy\n", ftext_slot_name(slot));
     } else if (*a == '-') {
-        printf(ftext_clear(slot) ? "C= + %s emptied\n" : "C= + %s: error\n", ftext_slot_name(slot));
+        printf(ftext_clear(slot) ? "CTRL + %s emptied\n" : "CTRL + %s: error\n", ftext_slot_name(slot));
     } else if (*a == ' ') {
         int n = ftext_set_text(slot, a + 1);
-        if (n < 0) printf("C= + %s: error\n", ftext_slot_name(slot));
+        if (n < 0) printf("CTRL + %s: error\n", ftext_slot_name(slot));
         else ftext_print(slot);
     } else ftext_print(slot);
 }
@@ -358,24 +359,31 @@ static void tick_body(void) {
             }
             prev_f7 = f7;
         }
-        // F-key texts: C= + F-key plays a text, or ends a recording; while recording every new key is stored
+        // F-key texts: CTRL + F-key short = play, held 2 s = record into it, while recording = end;
+        // while recording every new key is stored (checked every scan: the 2 s run out while held)
         static kb_state_t kprev;
-        if (changed) {
-            int fs = ftext_combo(&s, &kprev);
-            if (ftext_recording() >= 0) {
-                if (fs >= 0) {
-                    int slot = ftext_recording();
-                    int cnt = ftext_record_stop();
-                    ui_ftext_stored(slot, cnt);
-                } else if (!hold) ftext_record_keys(&s, &kprev);
-            } else if (fs >= 0 && !hold) {
+        {
+            int fs = -1;
+            ft_event_t ev = hold ? FT_NONE : ftext_combo(&s, &kprev, &fs);
+            if (ev == FT_STOP && ftext_recording() >= 0) {
+                int slot = ftext_recording();
+                int cnt = ftext_record_stop();
+                ui_ftext_stored(slot, cnt);
+            } else if (ev == FT_RECORD) {
+                if (ftext_busy() || macro_busy()) ;
+                else {
+                    ftext_record_start(fs);
+                    ui_ftext_recording();
+                    printf("recording CTRL + %s (held 2 s)\n", ftext_slot_name(fs));
+                }
+            } else if (ev == FT_PLAY) {
                 if (macro_busy() || ftext_busy()) ;                       // one text at a time
-                else if (ftext_play(fs)) { if (key_log) printf("F-key text C= + %s\n", ftext_slot_name(fs)); }
+                else if (ftext_play(fs)) { if (key_log) printf("F-key text CTRL + %s\n", ftext_slot_name(fs)); }
                 else ui_ftext_empty(fs);
-            }
-            kprev = s;
+            } else if (changed && ftext_recording() >= 0 && !hold) ftext_record_keys(&s, &kprev);
+            if (changed) kprev = s;
         }
-        if (ftext_fkeys_masked(&s))                                       // C= + F-key does not go out
+        if (ftext_fkeys_masked(&s))                                       // CTRL + F-key does not go out
             s.cols[0] &= (uint8_t)~((1u << C_F1) | (1u << C_F3) | (1u << C_F5) | (1u << C_F7));   // all in PA column 0
         static bool sl_done;
         if (!sl_done && time_reached(sl_until)) {

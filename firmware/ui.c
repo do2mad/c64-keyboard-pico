@@ -176,8 +176,8 @@ static const char *item_value(int i) {
     }
     case M_FTEXT: {
         uint16_t n = ftext_len(ftext_slot_of(ftext_f));
-        if (n) snprintf(buf, sizeof(buf), "C=+F%u %u Tasten", ftext_f, n);
-        else   snprintf(buf, sizeof(buf), "C=+F%u leer", ftext_f);
+        if (n) snprintf(buf, sizeof(buf), "CTRL+F%u %u Tasten", ftext_f, n);
+        else   snprintf(buf, sizeof(buf), "CTRL+F%u leer", ftext_f);
         return buf;
     }
     case M_OLED:   return oled_name[cfg.oled];
@@ -381,10 +381,10 @@ static void draw(void) {
     } else if (ftext_recording() >= 0) {                     // F-key text being recorded
         char l[24];
         oled_text(0, 0, 2, "Aufnahme");
-        snprintf(l, sizeof(l), "C=+%s  %u/%u Tasten", ftext_slot_name(ftext_recording()),
+        snprintf(l, sizeof(l), "CTRL+%s %u/%u Tasten", ftext_slot_name(ftext_recording()),
                  ftext_record_count(), FTEXT_MAX);
         oled_text(0, 2, 1, l);
-        oled_text(0, 3, 1, "Ende: C= + F-Taste");
+        oled_text(0, 3, 1, "Ende: CTRL + F-Taste");
     } else draw_home();
 }
 
@@ -423,7 +423,7 @@ void ui_ftext_recording(void) {
 
 void ui_ftext_stored(int slot, int count) {
     char a[24], b[24];
-    snprintf(a, sizeof(a), "C=+%s ok", ftext_slot_name(slot));
+    snprintf(a, sizeof(a), "CTRL+%s ok", ftext_slot_name(slot));
     if (count > 0) snprintf(b, sizeof(b), "%d Tasten", count);
     else           snprintf(b, sizeof(b), "leer");
     message(a, b);
@@ -432,8 +432,8 @@ void ui_ftext_stored(int slot, int count) {
 
 void ui_ftext_empty(int slot) {
     char a[24];
-    snprintf(a, sizeof(a), "C=+%s", ftext_slot_name(slot));
-    message(a, "leer - Menue F-Texte");
+    snprintf(a, sizeof(a), "CTRL+%s", ftext_slot_name(slot));
+    message(a, "leer: 2 s halten");
     board_beep_error();
 }
 
@@ -720,7 +720,7 @@ bool ui_tick(const kb_state_t *k) {
             menu_close();
             ftext_record_start(slot);
             ui_ftext_recording();
-            printf("recording C= + %s\n", ftext_slot_name(slot));
+            printf("recording CTRL + %s\n", ftext_slot_name(slot));
         } else if (shift && kb_held(k, C_HOME) && !kb_held(&before, C_HOME)) {
             bool ok = ftext_clear(slot);
             if (ok) board_beep_ok(); else board_beep_error();

@@ -1,14 +1,15 @@
-// C64 Keyboard Pico – texts on the function keys (C= + F1..F8), recorded on the keyboard
+// C64 Keyboard Pico – texts on the function keys (CTRL + F1..F8), recorded on the keyboard
 // Copyright (c) 2026 Martin Oswald (1MHz.de) - SPDX-License-Identifier: MIT
 //
-// 8 slots: C= + F1 / F3 / F5 / F7 = slot 1..4, C= + SHIFT + F1 / F3 / F5 / F7 (F2 / F4 / F6 / F8)
-// = slot 5..8. A slot holds up to FTEXT_MAX key presses - keys, not characters, so RETURN,
+// 8 slots: CTRL + F1 / F3 / F5 / F7 = slot 1..4, CTRL + SHIFT + F1 / F3 / F5 / F7 (F2 / F4 / F6 / F8)
+// = slot 5..8 (0.2.13-test7: CTRL instead of C=, like the Pico64 macros - the KERNAL gives no
+// character for CTRL + F-key, and on the real keyboard at the Pico64 it cannot be held back). A slot holds up to FTEXT_MAX key presses - keys, not characters, so RETURN,
 // cursor keys, colours (CTRL / C= + digit), graphic characters and SHIFT + C= work as well.
 //
-// Recording (menu "F-Texte" + RETURN, or console !mr<n>): the keys still go to the C64, every newly
-// pressed key is stored with the modifiers held at that moment (SHIFT, CTRL, C=). A modifier alone
-// is stored only while another one is held (SHIFT + C= switches the character set). C= + any
-// F-key ends the recording. Played back like macro.c: every key 70 ms pressed, 50 ms released.
+// Recording (CTRL + F-key held 2 s, menu "F-Texte" + RETURN, or console !mr<n>): the keys still go
+// to the C64, every newly pressed key is stored with the modifiers held at that moment (SHIFT, CTRL,
+// C=). A modifier alone is stored only while another one is held (SHIFT + C= switches the character
+// set). CTRL + any F-key ends the recording. Played back like macro.c: every key 70 ms pressed, 50 ms released.
 //
 // Stored in two flash sectors of their own right below the Bluetooth flash bank (the BTstack TLV
 // store is too small for 8 KB, and the pairing keys stay apart). A firmware update (UF2) does not
@@ -131,7 +132,7 @@ void ftext_record_keys(const kb_state_t *now, const kb_state_t *before) {
         uint16_t m = mods_of(now, code);
         if (is_mod(code) && !m) continue;                                  // SHIFT / CTRL / C= alone
         if (ftext_fkeys_masked(now) && (code == C_F1 || code == C_F3 || code == C_F5 || code == C_F7))
-            continue;                                                      // C= + F-key: the end
+            continue;                                                      // CTRL + F-key: the end
         if (rec_n < FTEXT_MAX) rec[rec_n++] = (uint16_t)(code | m);
     }
 }
@@ -140,7 +141,7 @@ int ftext_record_stop(void) {
     if (rec_slot < 0) return -1;
     int slot = rec_slot;
     rec_slot = -1;
-    // ended with C= + SHIFT + F-key: the SHIFT + C= stored on the way there is not part of the text
+    // ended with CTRL + SHIFT + F-key: the SHIFT + CTRL stored on the way there is not part of the text
     while (rec_n > 0 && is_mod((uint8_t)(rec[rec_n - 1] & 0x3F))) rec_n--;
     st.s.len[slot] = rec_n;
     memset(st.s.keys[slot], 0, sizeof(st.s.keys[slot]));
@@ -151,18 +152,40 @@ int ftext_record_stop(void) {
 }
 
 // ---------------------------------------------------------------------------
-// C= + F-key
+// CTRL + F-key
+
+static int  combo_slot = -1;             // CTRL + F-key going on (until the F-key is released)
+static bool combo_done;                  // recording started / ended with it: no playing on release
+static absolute_time_t combo_since;
 
 bool ftext_fkeys_masked(const kb_state_t *s) {
-    return kb_held(s, C_CMDR) && !kb_held(s, C_CTRL);
+    return (kb_held(s, C_CTRL) && !kb_held(s, C_CMDR)) || combo_slot >= 0;
 }
 
-int ftext_combo(const kb_state_t *now, const kb_state_t *before) {
-    if (!ftext_fkeys_masked(now)) return -1;
+ft_event_t ftext_combo(const kb_state_t *now, const kb_state_t *before, int *slot) {
+    bool ctrl = kb_held(now, C_CTRL) && !kb_held(now, C_CMDR);
+    if (combo_slot >= 0) {
+        *slot = combo_slot;
+        if (kb_held(now, fkeys[combo_slot & 3])) {                 // still held
+            if (!combo_done && absolute_time_diff_us(combo_since, get_absolute_time()) >= FTEXT_HOLD_MS * 1000ll) {
+                combo_done = true;
+                return FT_RECORD;
+            }
+            return FT_NONE;
+        }
+        combo_slot = -1;                                           // released
+        return combo_done ? FT_NONE : FT_PLAY;
+    }
+    if (!ctrl) return FT_NONE;
     bool shift = kb_held(now, C_LSHIFT) || kb_held(now, C_RSHIFT);
     for (int i = 0; i < 4; i++)
-        if (kb_held(now, fkeys[i]) && !kb_held(before, fkeys[i])) return i + (shift ? 4 : 0);
-    return -1;
+        if (kb_held(now, fkeys[i]) && !kb_held(before, fkeys[i])) {
+            combo_slot = *slot = i + (shift ? 4 : 0);
+            combo_since = get_absolute_time();
+            combo_done = rec_slot >= 0;
+            return combo_done ? FT_STOP : FT_NONE;
+        }
+    return FT_NONE;
 }
 
 // ---------------------------------------------------------------------------
