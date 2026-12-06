@@ -170,8 +170,13 @@ cmake -DPICO_SDK_PATH=/path/to/pico-sdk ..
 make -j
 ```
 
+**Settings in the browser (from 0.2.13):** [1mhz.de/Pico64/konsole.html](https://1mhz.de/Pico64/konsole.html)
+– plug the keyboard in via USB, “Connect” (Chrome / Edge). All menu entries, kernal names and texts
+by clicking, plus the console with an explained command list.
+
 USB console (115200 baud): `d` key log, `!s` status, `!r` Bluetooth search again, `!v` voltage,
-`!u` / `!u0`…`!u5` USB output.
+`!u` / `!u0`…`!u5` USB output, `!m` texts, `!?` all settings as data lines, `!=<key> <value>` set one
+setting (for the browser page).
 
 ## Links
 

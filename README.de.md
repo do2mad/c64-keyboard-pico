@@ -171,8 +171,13 @@ cmake -DPICO_SDK_PATH=/pfad/zu/pico-sdk ..
 make -j
 ```
 
+**Einstellungen im Browser (ab 0.2.13):** [1mhz.de/Pico64/konsole.html](https://1mhz.de/Pico64/konsole.html)
+– Tastatur per USB anstecken, „Verbinden“ (Chrome / Edge). Alle Menüpunkte, Kernal-Namen und Texte
+zum Anklicken, dazu die Konsole mit erklärter Befehlsliste.
+
 USB-Konsole (115200 Baud): `d` Tasten-Protokoll, `!s` Status, `!r` Bluetooth neu suchen,
-`!v` Spannung, `!u` / `!u0`…`!u5` USB-Ausgabe.
+`!v` Spannung, `!u` / `!u0`…`!u5` USB-Ausgabe, `!m` Texte, `!?` alle Einstellungen als Datenzeilen,
+`!=<key> <wert>` eine Einstellung setzen (für die Browser-Seite).
 
 ## Links
 
