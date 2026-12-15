@@ -14,7 +14,7 @@ C64 Keyboard ──J1 cable──> Pico 2 W (CBM2 PCB) ──Bluetooth or cable 
 
 ![C64 Keyboard with Pico 2 W](docs/images/top.jpg)
 
-> **Status v0.2.13:** built and tested on Martin's keyboard: Bluetooth to the Pico64 with coupling,
+> **Status v0.2.14:** built and tested on Martin's keyboard: Bluetooth to the Pico64 with coupling,
 > USB keyboard, display with menu, speaker, LED strip, battery with sleep mode. Coupling with several Pico64 in the
 > same room is not tried yet.
 
@@ -60,6 +60,7 @@ In detail with all menu entries: **[user guide](docs/USAGE.md)**
 | **CTRL + F1 … F8** short | play your own text (from 0.2.13, F2/F4/F6/F8 with SHIFT) |
 | **hold CTRL + F key 2 s** | record a text: then type as usual (it goes to the C64 as always), end with CTRL + F key; 8 texts of 500 keys each |
 | **hold RESTORE + Prev / Next**, let go of RESTORE | kernal back / forward with its name on the display (from 0.2.12, menu "Kernal"), on USB with VICE Alt+8 / Alt+C |
+| hold RESTORE + **Next / Prev** (menu "Kernal" = Aus) | **C64 Ultimate** with the Pico64 0.15.2: menu / freeze (from 0.2.14) |
 | C= + CTRL while switching on | forget the coupled Pico64 and couple again (see below) |
 | RESTORE + F1 / F2 / F3 / F5 / F7 / F8 | USB output: MiSTer / VICE / PC DE / PC US / Mac DE / Mac US |
 

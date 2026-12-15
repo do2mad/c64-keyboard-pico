@@ -124,6 +124,25 @@ beeps when the Pico64 does the reset (Pico64 0.15.1: 1 s held back + 2 s = a goo
 the hard reset (2 s later). For the **C64C switch** (7 kernals, Pico64 `!km7`) choose the list with
 "7 Kernal" in the menu "Kernal" – Prev / Next then wrap at 7.
 
+### C64 Ultimate: RESTORE + Next / Prev = menu / freeze (from 0.2.14)
+
+With the [Pico64 0.15.2 or newer](https://github.com/do2mad/pico64-keyboard#c64-ultimate-c64u-from-0152)
+in a **C64 Ultimate**, it works that machine's buttons. Like Sven Petersen's firmware:
+
+| Keys | C64U |
+|---|---|
+| hold RESTORE + **Next** | menu |
+| hold RESTORE + **Prev** | freeze |
+| RESTORE + M / F / P | menu / freeze / power off |
+| hold RESTORE 2 s | reset (with a beep) |
+
+- Set the menu **"Kernal" to "Aus"** (off). Otherwise the keyboard holds RESTORE back for 1 s for the
+  kernal choice, and RESTORE + Prev / Next switches the kernal instead of menu / freeze.
+- The keyboard sends RESTORE + M or RESTORE + F to the Pico64; the display shows "C64U Menue" or
+  "C64U Freeze". After that (and after RESTORE + M / F / P) there is no beep and no "Reset" message for
+  that press – the Pico64 then does no reset either.
+- With RESTORE alone held long, "Hard-Reset" still shows after 4 s; the Pico64 does not do one in the C64U.
+
 ### Your own texts: CTRL + F1 … F8
 
 From 0.2.13 the keyboard keeps **8 texts** of 500 keys each (with SHIFT, CTRL and C=, so RETURN,
@@ -260,6 +279,7 @@ would be useless. To get rid of them, switch them off on purpose with "Ruhemodus
 | Prev / Next | LED effect − / + or emulator keys |
 | hold RESTORE + Prev / Next, let go of RESTORE | kernal back / forward (menu "Kernal" on, Pico64 0.15.0 or newer) |
 | RESTORE + Prev / Next (USB, VICE / MiSTer) | Alt+8 / Alt+C or F12 |
+| RESTORE + Next / Prev (kernal "Aus", Pico64 in a C64U) | menu / freeze (from 0.2.14) |
 | hold C= + CTRL while switching on | couple again |
 | CTRL + C= + F1 | type version and battery level on the C64 |
 | CTRL + C= + F7 | sleep right now (on the battery) |
