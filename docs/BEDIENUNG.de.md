@@ -126,6 +126,26 @@ Tastatur, wenn der Pico64 den Reset auslöst (Pico64 0.15.1: 1 s Rückhalt + 2 s
 beim Hard-Reset (2 s später). Für den **C64C-Umschalter** (7 Kernals, Pico64 `!km7`) im Menü „Kernal“
 die Liste mit „7 Kernal“ wählen – dann laufen Prev / Next bei 7 um.
 
+### C64 Ultimate: RESTORE + Next / Prev = Menü / Freeze (ab 0.2.14)
+
+Steckt der [Pico64 ab 0.15.2](https://github.com/do2mad/pico64-keyboard#c64-ultimate-c64u-ab-0152) im
+**C64 Ultimate**, bedient er dessen Taster. Wie in Sven Petersens Firmware:
+
+| Tasten | C64U |
+|---|---|
+| RESTORE halten + **Next** | Menü |
+| RESTORE halten + **Prev** | Freeze |
+| RESTORE + M / F / P | Menü / Freeze / Ausschalten |
+| RESTORE 2 s halten | Reset (mit Ton) |
+
+- Im Menü **„Kernal“ = „Aus“** stellen. Sonst hält die Tastatur RESTORE 1 s für die Kernal-Wahl zurück
+  und RESTORE + Prev / Next wechselt den Kernal statt Menü / Freeze.
+- Die Tastatur schickt dem Pico64 RESTORE + M bzw. RESTORE + F; das Display zeigt „C64U Menue“ bzw.
+  „C64U Freeze“. Danach (und nach RESTORE + M / F / P) gibt es für diesen Druck weder Ton noch
+  „Reset“-Anzeige – der Pico64 macht dann auch keinen Reset.
+- Mit RESTORE allein lange gehalten erscheint nach 4 s noch „Hard-Reset“; den macht der Pico64 im C64U
+  nicht.
+
 ### Eigene Texte: CTRL + F1 … F8
 
 Ab 0.2.13 merkt sich die Tastatur **8 Texte** mit je 500 Tasten (mit SHIFT, CTRL und C=, also auch
@@ -266,6 +286,7 @@ sinnlos. Wer sie nicht möchte, schaltet sie bewusst mit „Ruhemodus-Toene: Aus
 | Prev / Next | LED-Effekt − / + oder Emulator-Tasten |
 | RESTORE halten + Prev / Next, RESTORE loslassen | Kernal zurück / weiter (Menü „Kernal“ an, Pico64 ab 0.15.0) |
 | RESTORE + Prev / Next (USB, VICE / MiSTer) | Alt+8 / Alt+C bzw. F12 |
+| RESTORE + Next / Prev (Kernal „Aus“, Pico64 im C64U) | Menü / Freeze (ab 0.2.14) |
 | C= + CTRL beim Einschalten halten | neu koppeln |
 | CTRL + C= + F1 | Version und Akkustand auf den C64 tippen |
 | CTRL + C= + F7 | sofort in den Ruhemodus (am Akku) |

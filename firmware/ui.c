@@ -655,6 +655,22 @@ static bool kernal_browse(bool next) {
     return true;
 }
 
+// C64 Ultimate (Pico64 !kmu, 0.2.14): menu "Kernal" = Aus, RESTORE held (it goes out at once) +
+// Next = menu, + Prev = freeze, like Sven Petersen's firmware. The keyboard sends M / F for 150 ms
+// while RESTORE is still held; the Pico64 sees RESTORE + M / F and pulses its C64U button line.
+static volatile int c64u_request = -1;
+static bool c64u_used;                   // a C64U combination during this RESTORE hold: no reset tones
+int ui_take_c64u_key(void) { int c = c64u_request; c64u_request = -1; return c; }
+static bool c64u_combo(bool next, bool restore) {
+    if (!restore || settings_kernal_list() || menu || !(ble_link_ready() || wire_connected())) return false;
+    c64u_request = next ? C_M : C_F;
+    c64u_used = true;
+    message(next ? "RESTORE + M" : "RESTORE + F", next ? "C64U Menue" : "C64U Freeze");
+    board_tone(next ? 4000 : 2000, 100);
+    printf("C64U: RESTORE + %s to the Pico64\n", next ? "M (menu)" : "F (freeze)");
+    return true;
+}
+
 // USB with VICE / MiSTer: RESTORE + Prev / Next = Alt+8 / Alt+C (VICE) or F12 (MiSTer), like Sven's firmware
 static bool usb_emu_combo(bool next, bool restore) {
     bool usb_active = usb_kbd_mounted() && !ble_link_ready() && !wire_connected() && !cfg.usb_kbd_off;
@@ -759,8 +775,8 @@ bool ui_tick(const kb_state_t *k) {
     }
     if (!p && !n) {
         if (!combo && !long_fired) {                            // short press, let go
-            if (prev_was) { if (menu) menu_button(false, 1); else if (!kernal_browse(false) && !usb_emu_combo(false, k->restore)) prev_next_short(false); }
-            if (next_was) { if (menu) menu_button(true, 1);  else if (!kernal_browse(true) && !usb_emu_combo(true, k->restore))  prev_next_short(true); }
+            if (prev_was) { if (menu) menu_button(false, 1); else if (!kernal_browse(false) && !usb_emu_combo(false, k->restore) && !c64u_combo(false, k->restore)) prev_next_short(false); }
+            if (next_was) { if (menu) menu_button(true, 1);  else if (!kernal_browse(true) && !usb_emu_combo(true, k->restore) && !c64u_combo(true, k->restore))  prev_next_short(true); }
         }
         combo = false;
         long_fired = false;
@@ -789,9 +805,12 @@ bool ui_tick(const kb_state_t *k) {
     static absolute_time_t pr_since;
     static int pr_level;
     bool pr = ui_restore_out() && (ble_link_ready() || wire_connected()) && !menu;
-    if (pr && !pr_out) { pr_since = get_absolute_time(); pr_level = 0; }
+    if (pr && !pr_out) { pr_since = get_absolute_time(); pr_level = 0; c64u_used = false; }
     pr_out = pr;
-    if (pr) {
+    // C64 Ultimate (kernal keys off): RESTORE + M / F / P or Prev / Next - the Pico64 does no reset
+    // after that, so no "Reset" tone / message either (0.2.14)
+    if (pr && !settings_kernal_list() && (kb_held(k, C_M) || kb_held(k, C_F) || kb_held(k, C_P))) c64u_used = true;
+    if (pr && !c64u_used) {
         int64_t ms = absolute_time_diff_us(pr_since, get_absolute_time()) / 1000;
         if (pr_level == 0 && ms >= 2000) { pr_level = 1; board_tone(2000, 150); message("Reset", "halten = Hard-Reset"); }
         if (pr_level == 1 && ms >= 4000) {

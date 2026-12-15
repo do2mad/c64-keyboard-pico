@@ -2,6 +2,18 @@
 
 C64 Keyboard Pico. Neueste Version zuerst.
 
+## v0.2.14 – 2026-12-15
+
+### Deutsch
+
+- **C64 Ultimate:** mit dem Pico64 0.15.2 im C64U und Menü „Kernal“ = „Aus“ ist **RESTORE + Next = Menü** und **RESTORE + Prev = Freeze** (wie in Sven Petersens Firmware). Die Tastatur schickt dafür RESTORE + M / F an den Pico64, das Display zeigt „C64U Menue“ / „C64U Freeze“.
+- Nach RESTORE + Next / Prev oder RESTORE + M / F / P (Kernal „Aus“) kein Reset-Ton und keine Reset-Anzeige mehr für diesen Druck.
+
+### English
+
+- **C64 Ultimate:** with the Pico64 0.15.2 in a C64U and the menu "Kernal" = "Aus" (off), **RESTORE + Next = menu** and **RESTORE + Prev = freeze** (like Sven Petersen's firmware). The keyboard sends RESTORE + M / F to the Pico64, the display shows "C64U Menue" / "C64U Freeze".
+- After RESTORE + Next / Prev or RESTORE + M / F / P (kernal "Aus") no reset beep and no reset message for that press.
+
 ## v0.2.13 – 2026-12-06
 
 ### Deutsch

@@ -19,6 +19,8 @@ bool ui_tick(const kb_state_t *keys);
 bool ui_menu_open(void);
 /** RESTORE + Prev / Next chose a kernal: returns 0..7 once (main sends RESTORE + digit), else -1. */
 int ui_take_kernal(void);
+/** RESTORE + Next / Prev with the kernal keys off (C64 Ultimate): key code C_M / C_F once, else -1. */
+int ui_take_c64u_key(void);
 /** RESTORE as it goes out (held back while the kernal keys may follow, see ui.c). */
 bool ui_restore_out(void);
 /** RESTORE is held back: the digits 1..8 do not go out either (RESTORE + digit = kernal). */
