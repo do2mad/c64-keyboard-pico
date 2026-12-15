@@ -655,6 +655,20 @@ static bool kernal_browse(bool next) {
     return true;
 }
 
+// C64 Ultimate (Pico64 !kmu, 0.2.14): menu "Kernal" = Aus, RESTORE held (it goes out at once) +
+// Next = menu, + Prev = freeze, like Sven Petersen's firmware. The keyboard sends M / F for 150 ms
+// while RESTORE is still held; the Pico64 sees RESTORE + M / F and pulses its C64U button line.
+static volatile int c64u_request = -1;
+int ui_take_c64u_key(void) { int c = c64u_request; c64u_request = -1; return c; }
+static bool c64u_combo(bool next, bool restore) {
+    if (!restore || settings_kernal_list() || menu || !(ble_link_ready() || wire_connected())) return false;
+    c64u_request = next ? C_M : C_F;
+    message(next ? "RESTORE + M" : "RESTORE + F", next ? "C64U Menue" : "C64U Freeze");
+    board_tone(next ? 4000 : 2000, 100);
+    printf("C64U: RESTORE + %s to the Pico64\n", next ? "M (menu)" : "F (freeze)");
+    return true;
+}
+
 // USB with VICE / MiSTer: RESTORE + Prev / Next = Alt+8 / Alt+C (VICE) or F12 (MiSTer), like Sven's firmware
 static bool usb_emu_combo(bool next, bool restore) {
     bool usb_active = usb_kbd_mounted() && !ble_link_ready() && !wire_connected() && !cfg.usb_kbd_off;
@@ -759,8 +773,8 @@ bool ui_tick(const kb_state_t *k) {
     }
     if (!p && !n) {
         if (!combo && !long_fired) {                            // short press, let go
-            if (prev_was) { if (menu) menu_button(false, 1); else if (!kernal_browse(false) && !usb_emu_combo(false, k->restore)) prev_next_short(false); }
-            if (next_was) { if (menu) menu_button(true, 1);  else if (!kernal_browse(true) && !usb_emu_combo(true, k->restore))  prev_next_short(true); }
+            if (prev_was) { if (menu) menu_button(false, 1); else if (!kernal_browse(false) && !usb_emu_combo(false, k->restore) && !c64u_combo(false, k->restore)) prev_next_short(false); }
+            if (next_was) { if (menu) menu_button(true, 1);  else if (!kernal_browse(true) && !usb_emu_combo(true, k->restore) && !c64u_combo(true, k->restore))  prev_next_short(true); }
         }
         combo = false;
         long_fired = false;
