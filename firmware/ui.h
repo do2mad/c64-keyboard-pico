@@ -35,6 +35,7 @@ void ui_coupled(void);                  // a Pico64 was just coupled: message on
 const char *ui_supply_text(void);
 /** F-key texts: recording started (tone, display) / stored / CTRL + F-key without a text. */
 void ui_ftext_recording(void);
+void ui_ftext_set_changed(void);                  // console chose another F-key set: show it
 void ui_ftext_stored(int slot, int count);
 void ui_ftext_empty(int slot);
 

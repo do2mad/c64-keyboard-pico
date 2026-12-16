@@ -75,7 +75,7 @@
 #include "board.h"
 
 #define PRODUCT     "C64 Keyboard Pico"
-#define FW_VERSION  "0.2.15"
+#define FW_VERSION  "0.2.16-test1"
 #define INFO_PREFIX "c64kbp v"
 
 // The timer runs every 1 ms. The keyboard is scanned every 1 ms with the cable to the
@@ -235,6 +235,23 @@ static void ftext_command(const char *a) {
                "!mr<n> records on the keyboard (end: CTRL + F-key), !mp<n> plays it\n");
         return;
     }
+    if (*a == 's' || *a == 'S' || *a == 'n' || *a == 'N') {     // F-key sets (0.2.16)
+        bool name = *a == 'n' || *a == 'N';
+        a++;
+        int set = (*a >= '1' && *a <= '0' + FTEXT_SETS) ? *a++ - '1' : -1;
+        if (name && set >= 0) {
+            if (*a == ' ') a++;
+            ftext_name_set(set, a);
+            printf(ftext_save_names() ? "F-key set %d name: %s\n" : "F-key set %d: flash error\n", set + 1, ftext_set_name(set));
+        } else if (set >= 0) {
+            if (!ftext_select_set(set)) printf("F-key set: busy (recording / playing)\n");
+            else ui_ftext_set_changed();
+        }
+        for (int i = 0; i < FTEXT_SETS; i++)
+            printf("%sF-key set %d %s\n", i == ftext_set() ? "* " : "  ", i + 1, ftext_set_name(i));
+        printf("!ms<1..%d> chooses the set (for this C64), !mn<n> <name> names it\n", FTEXT_SETS);
+        return;
+    }
     char op = 0;
     if (*a == 'r' || *a == 'R' || *a == 'p' || *a == 'P') op = (char)tolower((unsigned char)*a++);
     int slot = fkey_slot(*a - '0');
@@ -275,6 +292,16 @@ static void web_dump(void) {
         printf("#ftx %d ", f);
         ftext_print_text(fkey_slot(f));
         printf("\n");
+    }
+    // F-key sets (0.2.16): #fset <set in use 1..3>, #fsname <set> <name>, #fsx <set> <F-key> <text>
+    printf("#fset %d\n", ftext_set() + 1);
+    for (int set = 0; set < FTEXT_SETS; set++) {
+        printf("#fsname %d %s\n", set + 1, ftext_set_name(set));
+        for (int f = 1; f <= 8; f++) {
+            printf("#fsx %d %d ", set + 1, f);
+            ftext_print_set_text(set, fkey_slot(f));
+            printf("\n");
+        }
     }
     printf("#end\n");
 }
