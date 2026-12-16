@@ -4,6 +4,7 @@
 #define C64KBP_SETTINGS_H
 
 #include <stdint.h>
+#include <stdbool.h>
 
 enum { BTN_LED = 0, BTN_EMU, BTN_COUNT };                     // what Prev / Next do
 enum { ONOFF_OFF = 0, ONOFF_ON, ONOFF_AUTO, ONOFF_COUNT };    // AUTO = only with USB / cable power
@@ -54,5 +55,19 @@ void    settings_set_kernal_count(uint8_t count);
 const char *settings_kernal_name(uint8_t list, uint8_t k);   // list 1..3, k 0..7, "" = no name
 void    settings_set_kernal_name(uint8_t list, uint8_t k, const char *name);
 void    settings_save_kernal_names(uint8_t list);
+
+// Profiles (0.2.15): one per coupled Pico64 (place 0..3) plus PROFILE_CABLE. A profile keeps what
+// depends on the C64: kernal (list, 7 / 8, current), Prev/Next, LED strip on / effect / brightness.
+// Everything else (display, sound, sleep, "Betrieb", kernal names) is the same for all.
+#define PROFILES       5
+#define PROFILE_CABLE  4
+#define PROFILE_NAME_LEN 10
+int  settings_profile_cur(void);             // -1 = none chosen yet
+bool settings_profile_select(int p);         // true = switched (cfg now holds that profile)
+bool settings_profile_known(int p);          // has its own settings
+const char *settings_profile_name(int p);    // "" = no name
+void settings_set_profile_name(int p, const char *name);
+void settings_save_profile_name(int p);
+void settings_profile_forget(int p);         // settings and name gone (the next use copies the current ones)
 
 #endif
