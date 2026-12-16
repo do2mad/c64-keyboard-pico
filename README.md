@@ -15,8 +15,8 @@ C64 Keyboard ──J1 cable──> Pico 2 W (CBM2 PCB) ──Bluetooth or cable 
 ![C64 Keyboard with Pico 2 W](docs/images/top.jpg)
 
 > **Status v0.2.15:** built and tested on Martin's keyboard: Bluetooth to the Pico64 with coupling,
-> USB keyboard, display with menu, speaker, LED strip, battery with sleep mode. Coupling with several Pico64 in the
-> same room is not tried yet.
+> USB keyboard, display with menu, speaker, LED strip, battery with sleep mode. Tried with two keyboards and two
+> C64 with a Pico64 side by side: profiles and switching work.
 
 | | |
 |---|---|

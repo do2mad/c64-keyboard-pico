@@ -14,9 +14,9 @@ C64 Keyboard ──J1-Kabel──> Pico 2 W (CBM2-Platine) ──Bluetooth oder 
 
 ![C64 Keyboard mit Pico 2 W](docs/images/top.jpg)
 
-> **Stand v0.2.13:** an Martins Tastatur aufgebaut und getestet: Bluetooth zum Pico64 mit Koppeln,
-> USB-Tastatur, Display mit Menü, Lautsprecher, LED-Streifen, Akku mit Ruhemodus. Das Koppeln mit mehreren Pico64
-> im selben Raum ist noch nicht ausprobiert.
+> **Stand v0.2.15:** an Martins Tastatur aufgebaut und getestet: Bluetooth zum Pico64 mit Koppeln,
+> USB-Tastatur, Display mit Menü, Lautsprecher, LED-Streifen, Akku mit Ruhemodus. Mit zwei Tastaturen und
+> zwei C64 mit Pico64 nebeneinander ausprobiert: Profile und Umschalten funktionieren.
 
 | | |
 |---|---|
@@ -60,7 +60,9 @@ Ausführlich mit allen Menüpunkten: **[Bedienungsanleitung](docs/BEDIENUNG.de.m
 | **CTRL + F1 … F8** kurz | eigenen Text abspielen (ab 0.2.13, F2/F4/F6/F8 mit SHIFT) |
 | **CTRL + F-Taste 2 s halten** | Text aufnehmen: danach ganz normal tippen (geht wie immer an den C64), Ende mit CTRL + F-Taste; 8 Texte mit je 500 Tasten |
 | **RESTORE halten + Prev / Next**, RESTORE loslassen | Kernal zurück / weiter mit Namen im Display (ab 0.2.12, Menü „Kernal“), am USB mit VICE Alt+8 / Alt+C |
-| C= + CTRL beim Einschalten | gekoppelten Pico64 vergessen und neu koppeln (siehe unten) |
+| RESTORE halten + **Next / Prev** (Menü „Kernal“ = Aus) | **C64 Ultimate** mit Pico64 0.15.2: Menü / Freeze (ab 0.2.14) |
+| C= + CTRL beim Einschalten | einen weiteren Pico64 koppeln (bis zu 4, siehe unten) |
+| **C= + Next / Prev**, oder **C= 1,5 s halten, dann + / −** | zum nächsten / vorigen gekoppelten C64, der an ist – sein Profil kommt mit (ab 0.2.15) |
 | RESTORE + F1 / F2 / F3 / F5 / F7 / F8 | USB-Ausgabe: MiSTer / VICE / PC DE / PC US / Mac DE / Mac US |
 
 **Im Menü** bedient man nur Prev und Next – die Tastatur tippt währenddessen weiter auf dem C64:
@@ -92,7 +94,9 @@ Ausführlich mit allen Menüpunkten: **[Bedienungsanleitung](docs/BEDIENUNG.de.m
 | F-Texte | Prev wählt F1 … F8, RETURN startet die Aufnahme, SHIFT + CLR/HOME leert |
 | Display | keins · **0,91" 128x32** · 0,96" 128x64 · 1,3" SH1106 |
 | Display drehen | nein · ja |
-| Bluetooth | neu koppeln (zeigt den gekoppelten Pico64, z. B. `3f2a`) |
+| Bluetooth | Pico64 dazu koppeln |
+| Profil-Name | Prev wählt P1 … P4 / Kabel, Namen tippen (bis 10 Zeichen) |
+| Profil loeschen | Prev wählt, RETURN vergisst den Pico64 samt Einstellungen |
 | Info | Firmware-Version |
 
 **VICE:** RESTORE allein = F12 (RESTORE), 3 s halten = Soft-Reset (Alt+F9), 5 s = Hard-Reset
@@ -114,13 +118,15 @@ Gemessen von Martin am Akku (5000 mAh), Tastatur per Bluetooth verbunden:
 
 Ein WS2812B-Streifen zieht auch ausgeschaltet etwa 1 mA pro LED. Am Akku lohnt es sich, ihn abzuziehen.
 
-## Koppeln
+## Koppeln und Profile
 
-Die Tastatur merkt sich **einen** Pico64 und verbindet sich danach nur noch mit ihm, egal wie weit
-weg, auch wenn mehrere Pico64 im Raum sind.
+Die Tastatur merkt sich **bis zu 4 Pico64** (ab 0.2.15) und verbindet sich nur mit ihnen, egal wie
+weit weg, auch wenn noch andere Pico64 im Raum sind. Sind mehrere davon an, nimmt sie den mit dem
+stärksten Signal, also meist den nächsten.
 
-1. **C= + CTRL beim Einschalten halten** oder im Menü „Bluetooth: neu koppeln“ wählen. Eine neue
-   Tastatur koppelt beim ersten Einschalten von selbst.
+1. **C= + CTRL beim Einschalten halten** oder im Menü „Bluetooth: Pico64 dazu koppeln“ wählen. Eine
+   neue Tastatur koppelt beim ersten Einschalten von selbst. Die gekoppelten bleiben; sind es 4,
+   ersetzt der neue den am längsten nicht benutzten.
 2. Die Tastatur **10–40 cm an den gewünschten C64** halten (bei geschlossenem Gehäuse eher dichter).
    Das Display zeigt „Koppeln: nah an C64“, die LED am Pico blinkt schnell. Genommen wird nur ein
    Pico64 in der Nähe, der stärkste gewinnt.
@@ -129,6 +135,17 @@ weg, auch wenn mehrere Pico64 im Raum sind.
 
 Das schützt vor Verwechslungen, ist aber keine Sperre: Die App oder andere Geräte können sich weiter
 mit dem Pico64 verbinden.
+
+**Profile:** Jeder gekoppelte Pico64 hat eigene Einstellungen – Kernal (Aus / Liste, 7 oder 8,
+aktueller), Prev/Next und LED-Streifen. Sie werden beim Verbinden geladen, das Display zeigt z. B.
+`Profil C64U`. Das Kabel hat ein eigenes Profil. Display, Ton, Ruhemodus, Betrieb und die
+Kernal-Namen gelten für alle. Eine schon vor 0.2.15 gekoppelte Tastatur behält ihren Pico64 als
+Profil 1 mit seinen Einstellungen.
+
+**Umschalten im Betrieb:** **C= + Next / Prev** oder **C= allein 1,5 s halten, dann + / −** (+ und −
+gehen dabei nicht an den C64). Die Tastatur sucht etwa 1,5 s und nimmt den nächsten gekoppelten
+Pico64, der an ist. Namen und Löschen: Menü „Profil-Name“ / „Profil loeschen“ oder die
+[Einstellungsseite](https://1mhz.de/Pico64/konsole.html) („C64 & Profile“, ab Firmware 0.2.15).
 
 ## Umbau
 
