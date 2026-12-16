@@ -14,7 +14,7 @@ C64 Keyboard ──J1-Kabel──> Pico 2 W (CBM2-Platine) ──Bluetooth oder 
 
 ![C64 Keyboard mit Pico 2 W](docs/images/top.jpg)
 
-> **Stand v0.2.15:** an Martins Tastatur aufgebaut und getestet: Bluetooth zum Pico64 mit Koppeln,
+> **Stand v0.2.16:** an Martins Tastatur aufgebaut und getestet: Bluetooth zum Pico64 mit Koppeln,
 > USB-Tastatur, Display mit Menü, Lautsprecher, LED-Streifen, Akku mit Ruhemodus. Mit zwei Tastaturen und
 > zwei C64 mit Pico64 nebeneinander ausprobiert: Profile und Umschalten funktionieren.
 
@@ -60,9 +60,10 @@ Ausführlich mit allen Menüpunkten: **[Bedienungsanleitung](docs/BEDIENUNG.de.m
 | **CTRL + F1 … F8** kurz | eigenen Text abspielen (ab 0.2.13, F2/F4/F6/F8 mit SHIFT) |
 | **CTRL + F-Taste 2 s halten** | Text aufnehmen: danach ganz normal tippen (geht wie immer an den C64), Ende mit CTRL + F-Taste; 8 Texte mit je 500 Tasten |
 | **RESTORE halten + Prev / Next**, RESTORE loslassen | Kernal zurück / weiter mit Namen im Display (ab 0.2.12, Menü „Kernal“), am USB mit VICE Alt+8 / Alt+C |
-| RESTORE halten + **Next / Prev** (Menü „Kernal“ = Aus) | **C64 Ultimate** mit Pico64 0.15.2: Menü / Freeze (ab 0.2.14) |
+| RESTORE halten + **Next / Prev** (Menü „Kernal“ = Aus) | **C64 Ultimate** mit Pico64 0.15.3: Menü / Freeze (ab 0.2.14) |
 | C= + CTRL beim Einschalten | einen weiteren Pico64 koppeln (bis zu 4, siehe unten) |
 | **C= + Next / Prev**, oder **C= 1,5 s halten, dann + / −** | zum nächsten / vorigen gekoppelten C64, der an ist – sein Profil kommt mit (ab 0.2.15) |
+| **C= 1,5 s halten, dann 1 / 2 / 3** | F-Tasten-Satz wählen, jeder C64 merkt sich seinen (ab 0.2.16) |
 | RESTORE + F1 / F2 / F3 / F5 / F7 / F8 | USB-Ausgabe: MiSTer / VICE / PC DE / PC US / Mac DE / Mac US |
 
 **Im Menü** bedient man nur Prev und Next – die Tastatur tippt währenddessen weiter auf dem C64:
@@ -92,6 +93,7 @@ Ausführlich mit allen Menüpunkten: **[Bedienungsanleitung](docs/BEDIENUNG.de.m
 | Kernal | **Aus** · Liste 1 · Liste 2 · Liste 3, jeweils mit 8 oder 7 Kernal (7 = C64C-Umschalter, Pico64 ab 0.15.1 mit `!km7`) |
 | Kernal-Namen | 8 Namen je Liste, auf der Tastatur eintippen (bis 12 Zeichen) |
 | F-Texte | Prev wählt F1 … F8, RETURN startet die Aufnahme, SHIFT + CLR/HOME leert |
+| F-Satz | Prev wählt Satz 1–3, Namen tippen (bis 10 Zeichen) |
 | Display | keins · **0,91" 128x32** · 0,96" 128x64 · 1,3" SH1106 |
 | Display drehen | nein · ja |
 | Bluetooth | Pico64 dazu koppeln |

@@ -158,7 +158,7 @@ die Liste mit „7 Kernal“ wählen – dann laufen Prev / Next bei 7 um.
 
 ### C64 Ultimate: RESTORE + Next / Prev = Menü / Freeze (ab 0.2.14)
 
-Steckt der [Pico64 ab 0.15.2](https://github.com/do2mad/pico64-keyboard#c64-ultimate-c64u-ab-0152) im
+Steckt der [Pico64 ab 0.15.3](https://github.com/do2mad/pico64-keyboard#c64-ultimate-c64u-ab-0152) im
 **C64 Ultimate**, bedient er dessen Taster. Wie in Sven Petersens Firmware:
 
 | Tasten | C64U |
@@ -185,9 +185,25 @@ RETURN, Cursor, Farben und Grafikzeichen):
 - **CTRL + F-Taste 2 s halten:** Aufnahme in diese Taste (Ton, Display „Aufnahme“). Dann ganz normal
   tippen – alles geht wie immer an den C64. **CTRL + F-Taste** beendet und speichert.
 - Oder im Menü „F-Texte“: Prev wählt die Taste, RETURN startet die Aufnahme.
+- Beim Abspielen geht SHIFT (CTRL, C=) 25 ms vor der Taste runter und danach wieder hoch, wie beim
+  Tippen von Hand (ab 0.2.16 – vorher wurde am C64U ab und zu „lo“ statt „lO“ getippt).
 - Beim Laden fragt der C64 die Tastatur nicht ab – für „Laden und danach LIST“ den Tastaturpuffer
   nutzen: `poke631,76:poke632,201:poke633,13:poke198,3:lO"$",8` + RETURN als Text aufnehmen.
 - Konsole: `!m` Liste, `!m1 text` setzen (`|` = RETURN), `!m1-` leeren, `!mr1` / `!mp1`.
+
+### F-Tasten-Sätze (ab 0.2.16)
+
+Es gibt **3 Sätze** mit je 8 Texten, z. B. einen für BASIC, einen für den Assembler und einen für
+Spiele. Die bisherigen Texte sind Satz 1.
+
+- **C= allein 1,5 s halten, dann 1 / 2 / 3:** Satz wählen. Das Display zeigt z. B. `F-Satz 2 Turbo Ass`,
+  die Ziffer geht nicht an den C64.
+- **Jeder C64 (Profil) merkt sich seinen Satz**, auch das Kabel. Wechselt man den C64, kommt sein Satz mit.
+- Menü „F-Satz“: Prev wählt den Satz, den Namen auf der Tastatur tippen (bis 10 Zeichen).
+- Aufnehmen, Abspielen und Leeren gelten immer für den gewählten Satz.
+- Konsole: `!ms` Liste, `!ms2` Satz 2 wählen, `!mn2 Turbo Ass` Namen geben.
+- Einstellungsseite: Satz und Name über den F-Tasten; die Sicherung nimmt alle Sätze mit und lädt
+  jeden in einen wählbaren Satz zurück – so lassen sich fertige Sätze auf andere Tastaturen verteilen.
 - Der Pico64 ab 0.15.1 hat dieselbe Bedienung für die echte C64-Tastatur, mit eigenen Makros. Die
   Tastatur fängt CTRL + F-Taste selbst ab, der Pico64 bekommt es von ihr nicht.
 
@@ -240,13 +256,14 @@ Ausschalten und bei einem Firmware-Update erhalten.
 | 14 | Kernal | **Aus** · Liste 1, 8 Kernal · … · Liste 3, 7 Kernal | Kernal-Wahl mit RESTORE + Prev / Next, welche Namensliste gilt und wie viele Kernals (7 = C64C-Umschalter am Pico64 mit `!km7`, ab 0.2.13; Abschnitt 4) |
 | 15 | Kernal-Namen | z. B. `L1 K3:JiffyDOS_` | Prev = Kernal 1–8 wählen, Namen **auf der Tastatur tippen** (bis 12 Zeichen, DEL löscht, SHIFT + CLR leert); solange der Punkt angezeigt wird, geht nichts an den C64. Gilt für die gewählte Liste (bei „Aus“ Liste 1), gespeichert beim Schließen |
 | 16 | F-Texte | z. B. `CTRL+F1 9 Tasten` | Prev = F1 … F8 wählen, RETURN = Aufnahme starten (Menü schließt sich), SHIFT + CLR/HOME = leeren (Abschnitt 4) |
-| 17 | Display | keins · **0,91" 128x32** · 0,96" 128x64 · 1,3" SH1106 | Art des Displays, wird beim Schließen übernommen |
-| 18 | Display drehen | **nein** · ja | um 180° gedreht, falls das Display andersherum eingebaut ist |
-| 19 | Bluetooth | Pico64 dazu koppeln | Prev = einen weiteren Pico64 koppeln (Abschnitt 3), das Menü schließt sich dabei |
-| 20 | Profil-Name | z. B. `*P1 a3f1 C64U_` | Prev = Profil wählen (P1–P4, Kabel; `*` = aktiv), Namen **auf der Tastatur tippen** (bis 10 Zeichen) |
-| 21 | Profil loeschen | z. B. `P2 7c20 ?` | Prev = Profil wählen, RETURN = Pico64 und Einstellungen vergessen |
-| 22 | Info | Firmware-Version | nur Anzeige |
-| 23 | Ende | speichern | Prev = Menü schließen |
+| 17 | F-Satz | z. B. `Satz 2 Turbo Ass_` | Prev = Satz 1–3 wählen (für diesen C64), Namen **auf der Tastatur tippen** (bis 10 Zeichen), ab 0.2.16 |
+| 18 | Display | keins · **0,91" 128x32** · 0,96" 128x64 · 1,3" SH1106 | Art des Displays, wird beim Schließen übernommen |
+| 19 | Display drehen | **nein** · ja | um 180° gedreht, falls das Display andersherum eingebaut ist |
+| 20 | Bluetooth | Pico64 dazu koppeln | Prev = einen weiteren Pico64 koppeln (Abschnitt 3), das Menü schließt sich dabei |
+| 21 | Profil-Name | z. B. `*P1 a3f1 C64U_` | Prev = Profil wählen (P1–P4, Kabel; `*` = aktiv), Namen **auf der Tastatur tippen** (bis 10 Zeichen) |
+| 22 | Profil loeschen | z. B. `P2 7c20 ?` | Prev = Profil wählen, RETURN = Pico64 und Einstellungen vergessen |
+| 23 | Info | Firmware-Version | nur Anzeige |
+| 24 | Ende | speichern | Prev = Menü schließen |
 
 **LED-Streifen am Akku:** Ein WS2812B-Streifen braucht auch dunkel etwa 1 mA pro LED, leuchtend
 deutlich mehr. Für lange Akkulaufzeit „Auto“ wählen oder den Streifen abziehen.
@@ -321,6 +338,7 @@ sinnlos. Wer sie nicht möchte, schaltet sie bewusst mit „Ruhemodus-Toene: Aus
 | RESTORE + Next / Prev (Kernal „Aus“, Pico64 im C64U) | Menü / Freeze (ab 0.2.14) |
 | C= + CTRL beim Einschalten halten | einen weiteren Pico64 koppeln |
 | C= + Next / Prev, oder C= 1,5 s halten + **+** / **−** | nächster / voriger C64 (ab 0.2.15) |
+| C= 1,5 s halten + **1** / **2** / **3** | F-Tasten-Satz wählen (ab 0.2.16) |
 | CTRL + C= + F1 | Version und Akkustand auf den C64 tippen |
 | CTRL + C= + F7 | sofort in den Ruhemodus (am Akku) |
 | CTRL + C= + F3 | Info des Pico64 auf den C64 tippen (Pico64 ab 0.15.0) |

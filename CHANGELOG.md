@@ -2,6 +2,30 @@
 
 C64 Keyboard Pico. Neueste Version zuerst.
 
+## v0.2.16 – 2026-12-16
+
+### Deutsch
+
+Erste Veröffentlichung seit v0.2.13 – enthält auch 0.2.14 und 0.2.15 (unten, nicht einzeln veröffentlicht):
+C64 Ultimate mit RESTORE + Next / Prev, bis zu 4 Pico64 mit Profilen, Wechsel per C= + Next / Prev oder
+C= 1,5 s + / −, Sicherung auf der Einstellungsseite.
+
+- **F-Tasten-Sätze:** 3 Sätze mit je 8 Texten. **C= allein 1,5 s halten, dann 1 / 2 / 3** wählt den Satz (Display z. B. `F-Satz 2 Turbo Ass`); jedes Profil (jeder C64, das Kabel) merkt sich seinen Satz. Neuer Menüpunkt 17 „F-Satz“ (Prev = Satz, Namen tippen), das Menü hat jetzt 24 Punkte. Die bisherigen Texte sind Satz 1.
+- Konsole `!ms`, `!ms<n>`, `!mn<n> <name>`; Einstellungsseite: Satz und Name über den F-Tasten, Sicherung aller Sätze, Zurückladen in einen wählbaren Satz.
+- **SHIFT kommt nicht mehr abhanden:** beim Abspielen geht SHIFT (CTRL, C=) 25 ms vor der Taste runter und danach hoch – auch bei den getippten Meldungen. Vorher kam am C64U ab und zu „lo“ statt „lO“ oder „2“ statt „\"“ an.
+- Von Martin getestet, auch am C64U.
+
+### English
+
+First release since v0.2.13 – includes 0.2.14 and 0.2.15 (below, not released on their own): C64 Ultimate
+with RESTORE + Next / Prev, up to 4 Pico64 with profiles, switching with C= + Next / Prev or C= 1.5 s + / −,
+backup on the settings page.
+
+- **F-key sets:** 3 sets of 8 texts. **Hold C= alone 1.5 s, then 1 / 2 / 3** chooses the set (display e.g. `F-Satz 2 Turbo Ass`); every profile (every C64, the cable) keeps its own set. New menu entry 17 "F-Satz" (Prev = set, type the name), the menu now has 24 entries. The texts you had are set 1.
+- Console `!ms`, `!ms<n>`, `!mn<n> <name>`; settings page: set and name above the F keys, backup of all sets, loading back into a set of your choice.
+- **SHIFT no longer gets lost:** when playing, SHIFT (CTRL, C=) goes down 25 ms before the key and up after it – also for the typed messages. Before, the C64U sometimes got "lo" instead of "lO" or "2" instead of "\"".
+- Tested by Martin, also on the C64U.
+
 ## v0.2.15 – 2026-12-16
 
 ### Deutsch
