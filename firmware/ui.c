@@ -712,6 +712,20 @@ static bool usb_emu_combo(bool next, bool restore) {
     return true;
 }
 
+// C= + Prev / Next (0.2.15): to the previous / next coupled Pico64 in reach (Bluetooth only)
+static bool link_switch(bool next, const kb_state_t *k) {
+    if (k->restore || !kb_held(k, C_CMDR) || kb_held(k, C_CTRL)) return false;
+    if (wire_connected()) { message("Wechsel", "nur mit Bluetooth"); board_beep_error(); return true; }
+    if (!ble_link_switch(next ? 1 : -1)) {
+        message("Wechsel", ble_link_count() ? "nur 1 Pico64 gekoppelt" : "kein Pico64 gekoppelt");
+        board_beep_error();
+        return true;
+    }
+    message(next ? "Naechster C64" : "Voriger C64", "suche ...");
+    board_tone(next ? 4000 : 2000, 60);
+    return true;
+}
+
 static void prev_next_short(bool next) {
     if (cfg.btn_func == BTN_LED) {
         // LED strip off (or "Auto" on the battery): Prev / Next do nothing
@@ -847,8 +861,8 @@ bool ui_tick(const kb_state_t *k) {
     }
     if (!p && !n) {
         if (!combo && !long_fired) {                            // short press, let go
-            if (prev_was) { if (menu) menu_button(false, 1); else if (!kernal_browse(false) && !usb_emu_combo(false, k->restore) && !c64u_combo(false, k->restore)) prev_next_short(false); }
-            if (next_was) { if (menu) menu_button(true, 1);  else if (!kernal_browse(true) && !usb_emu_combo(true, k->restore) && !c64u_combo(true, k->restore))  prev_next_short(true); }
+            if (prev_was) { if (menu) menu_button(false, 1); else if (!link_switch(false, k) && !kernal_browse(false) && !usb_emu_combo(false, k->restore) && !c64u_combo(false, k->restore)) prev_next_short(false); }
+            if (next_was) { if (menu) menu_button(true, 1);  else if (!link_switch(true, k) && !kernal_browse(true) && !usb_emu_combo(true, k->restore) && !c64u_combo(true, k->restore))  prev_next_short(true); }
         }
         combo = false;
         long_fired = false;

@@ -25,6 +25,8 @@ const char *ble_link_place_short(int i);    // the same for place 0..PARTNERS-1,
 int  ble_link_place(void);           // place of the connected Pico64, -1 = not connected
 int  ble_link_last_place(void);      // place connected last (also before connecting), -1 = none
 void ble_link_forget(int i);         // forget the coupled Pico64 on place i
+bool ble_link_switch(int dir);       // C= + Prev / Next: to the next coupled Pico64 in reach (false: < 2 coupled)
+int  ble_link_count(void);           // coupled Pico64
 void ble_link_pair_new(void);        // search close by and add (or refresh) a Pico64
 
 #endif

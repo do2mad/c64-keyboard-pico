@@ -47,6 +47,7 @@ static const uint8_t uuid_matrix[16]  = { 0xC6,0x4B,0x00,0x05, 0xB1,0xE6, 0x4A,0
 #define TLV_PARTNER    0x50363450u    // 'P64P' + place: address (6) + type (1) + last use (4); up to
                                       // 0.2.14 only 'P64P' with 7 bytes (= place 0, last use 0)
 #define SELECT_MS      800            // several coupled Pico64 in reach: collect, then the strongest
+#define SWITCH_MS      1500           // C= + Prev / Next: collect a little longer, then the next one
 
 typedef enum { L_OFF, L_SCAN, L_CONNECT, L_SERVICE, L_CHARS, L_INFO, L_READY } link_state_t;
 
@@ -76,6 +77,7 @@ static partner_t partners[PARTNERS];
 static bool pairing, coupled_news;
 static int cur = -1;                      // place of the Pico64 connected now / last (-1 = none)
 static bool selecting;
+static int switch_dir, switch_from = -1;  // C= + Prev / Next (0.2.15): -1 / +1, from that place
 static absolute_time_t select_end;
 typedef struct { bd_addr_t addr; bd_addr_type_t type; int32_t sum; uint16_t n; char name[24]; } cand_t;
 static cand_t cand[PAIR_MAX];
@@ -289,7 +291,7 @@ static void hci_handler(uint8_t type, uint16_t channel, uint8_t *packet, uint16_
             partners[pi].rssi = (int8_t)gap_event_advertising_report_get_rssi(packet);
             partners[pi].type = type;
             partners[pi].seen = true;
-            if (!selecting) { selecting = true; select_end = make_timeout_time_ms(SELECT_MS); }
+            if (!selecting) { selecting = true; select_end = make_timeout_time_ms(switch_dir ? SWITCH_MS : SELECT_MS); }
             break;
         }
         get_name(adv, len);
@@ -427,6 +429,16 @@ void ble_link_tick(void) {
         int best = -1;
         for (int i = 0; i < PARTNERS; i++)
             if (partners[i].used && partners[i].seen && (best < 0 || partners[i].rssi > partners[best].rssi)) best = i;
+        if (switch_dir && switch_from >= 0) {             // the next one in reach after the old place
+            for (int n = 1; n < PARTNERS; n++) {
+                int i = (switch_from + switch_dir * n + PARTNERS) % PARTNERS;
+                if (partners[i].used && partners[i].seen) { best = i; break; }
+            }
+            if (best >= 0 && best != switch_from) printf("C= + Prev / Next: place %d -> %d\n", switch_from + 1, best + 1);
+            else printf("C= + Prev / Next: no other coupled Pico64 in reach\n");
+            if (best < 0 && partners[switch_from].seen) best = switch_from;
+            switch_dir = 0;
+        }
         selecting = false;
         if (best >= 0) {
             printf("coupled Pico64 in reach: strongest place %d (%d dBm)\n", best + 1, partners[best].rssi);
@@ -488,6 +500,20 @@ void ble_link_pair_new(void) {
     else if (state == L_SCAN) { gap_stop_scan(); start_scan(); }
     else if (hci_up) start_scan();
 }
+
+bool ble_link_switch(int dir) {
+    if (!enabled || pairing || partner_count() < 2) return false;
+    switch_dir = dir < 0 ? -1 : 1;
+    switch_from = cur;
+    printf("C= + %s: searching the other coupled Pico64 ...\n", dir < 0 ? "Prev" : "Next");
+    if (con != HCI_CON_HANDLE_INVALID) gap_disconnect(con);   // DISCONNECTION_COMPLETE starts the scan
+    else if (state == L_CONNECT) { gap_connect_cancel(); start_scan(); }
+    else if (state == L_SCAN) { gap_stop_scan(); start_scan(); }
+    else if (hci_up) start_scan();
+    return true;
+}
+
+int ble_link_count(void) { return partner_count(); }
 
 void ble_link_reconnect(void) {
     if (!enabled || state == L_SCAN) return;
