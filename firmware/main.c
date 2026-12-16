@@ -231,7 +231,7 @@ static int fkey_slot(int f) {
 static void ftext_command(const char *a) {
     if (!*a) {
         for (int f = 1; f <= 8; f++) ftext_print(fkey_slot(f));
-        printf("!m<1..8> <text> sets CTRL + F<n> (| = RETURN, lower case = without SHIFT), !m<n>- empties it,\n"
+        printf("!m<1..8> <text> sets CTRL + F<n> (| = RETURN, lower case = without SHIFT, {CTRL+X} keys), !m<n>+<text> appends, !m<n>- empties it,\n"
                "!mr<n> records on the keyboard (end: CTRL + F-key), !mp<n> plays it\n");
         return;
     }
@@ -249,8 +249,8 @@ static void ftext_command(const char *a) {
         if (macro_busy() || !ftext_play(slot)) printf("CTRL + %s: empty or busy\n", ftext_slot_name(slot));
     } else if (*a == '-') {
         printf(ftext_clear(slot) ? "CTRL + %s emptied\n" : "CTRL + %s: error\n", ftext_slot_name(slot));
-    } else if (*a == ' ') {
-        int n = ftext_set_text(slot, a + 1);
+    } else if (*a == ' ' || *a == '+') {                 // '+' = append (web console backup)
+        int n = ftext_set_text(slot, a + 1, *a == '+');
         if (n < 0) printf("CTRL + %s: error\n", ftext_slot_name(slot));
         else ftext_print(slot);
     } else ftext_print(slot);

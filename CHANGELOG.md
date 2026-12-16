@@ -10,6 +10,7 @@ C64 Keyboard Pico. Neueste Version zuerst.
 - **Profile:** jeder Pico64 (und das Kabel) hat eigene Einstellungen – Kernal, Prev/Next, LED-Streifen. Beim Verbinden wird das Profil geladen, das Display zeigt z. B. „Profil C64U“. Menü „Profil-Name“ (tippen, bis 10 Zeichen) und „Profil loeschen“.
 - **Zu einem anderen C64 wechseln:** C= + Next / Prev oder C= 1,5 s allein halten, dann + / − (gleich bei CBM2- und C64-Tastatur). Ausgeschaltete C64 werden übersprungen.
 - Einstellungsseite: Bereich „C64 & Profile“ (Namen, vergessen, wechseln, dazu koppeln). Konsole `!c`, `!cn`, `!cp`, `!cf1`…`!cf5`, `!=pname`.
+- **Sicherung auf der Einstellungsseite:** alles, nur F-Tasten oder nur Kernal-Namen als Datei sichern und zurückladen – auch auf ein anderes Gerät, Kernal-Namen in eine wählbare Liste 1–3. Dafür nimmt die Konsole lange Texte stückweise an (`!m<n>+<text>`) und versteht aufgenommene Tasten wie `{CTRL+3}`.
 - Mit zwei Tastaturen und zwei C64 mit Pico64 nebeneinander getestet.
 
 ### English
@@ -18,6 +19,7 @@ C64 Keyboard Pico. Neueste Version zuerst.
 - **Profiles:** every Pico64 (and the cable) has its own settings – kernal, Prev/Next, LED strip. Loaded on connecting, the display shows e.g. "Profil C64U". Menu "Profil-Name" (type, up to 10 characters) and "Profil loeschen".
 - **Switching to another C64:** C= + Next / Prev or hold C= alone 1.5 s, then + / − (the same on the CBM2 and C64 keyboards). C64 switched off are skipped.
 - Settings page: section "C64 & profiles" (names, forget, switch, couple one more). Console `!c`, `!cn`, `!cp`, `!cf1`…`!cf5`, `!=pname`.
+- **Backup on the settings page:** save everything, only the F keys or only the kernal names as a file and load it back – also onto another device, kernal names into a list 1–3 of your choice. For this the console takes long texts in pieces (`!m<n>+<text>`) and reads recorded keys like `{CTRL+3}`.
 - Tested with two keyboards and two C64 with a Pico64 side by side.
 
 ## v0.2.14 – 2026-12-15
