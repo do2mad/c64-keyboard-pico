@@ -2,6 +2,22 @@
 
 C64 Keyboard Pico. Neueste Version zuerst.
 
+## v0.2.15 – 2026-12-16
+
+### Deutsch
+
+- **Bis zu 4 Pico64 gekoppelt:** C= + CTRL beim Einschalten (oder Menü „Bluetooth“) koppelt einen weiteren **dazu**, die anderen bleiben. Sind mehrere an, nimmt die Tastatur den mit dem stärksten Signal. Eine schon gekoppelte Tastatur behält ihren Pico64.
+- **Profile:** jeder Pico64 (und das Kabel) hat eigene Einstellungen – Kernal, Prev/Next, LED-Streifen. Beim Verbinden wird das Profil geladen, das Display zeigt z. B. „Profil C64U“. Menü „Profil-Name“ (tippen, bis 10 Zeichen) und „Profil loeschen“.
+- **Zu einem anderen C64 wechseln:** C= + Next / Prev oder C= 1,5 s allein halten, dann + / − (gleich bei CBM2- und C64-Tastatur). Ausgeschaltete C64 werden übersprungen.
+- Einstellungsseite: Bereich „C64 & Profile“ (Namen, vergessen, wechseln, dazu koppeln). Konsole `!c`, `!cn`, `!cp`, `!cf1`…`!cf5`, `!=pname`.
+
+### English
+
+- **Up to 4 coupled Pico64:** C= + CTRL while switching on (or menu "Bluetooth") couples one **more**, the others stay. With several on, the keyboard takes the strongest signal. A keyboard coupled before keeps its Pico64.
+- **Profiles:** every Pico64 (and the cable) has its own settings – kernal, Prev/Next, LED strip. Loaded on connecting, the display shows e.g. "Profil C64U". Menu "Profil-Name" (type, up to 10 characters) and "Profil loeschen".
+- **Switching to another C64:** C= + Next / Prev or hold C= alone 1.5 s, then + / − (the same on the CBM2 and C64 keyboards). C64 switched off are skipped.
+- Settings page: section "C64 & profiles" (names, forget, switch, couple one more). Console `!c`, `!cn`, `!cp`, `!cf1`…`!cf5`, `!=pname`.
+
 ## v0.2.14 – 2026-12-15
 
 ### Deutsch

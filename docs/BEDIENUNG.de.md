@@ -68,13 +68,15 @@ verbindet sich damit auf zwei Wegen:
   dann aus, und die Tastatur reagiert so schnell wie eine eingebaute (3–5 ms). Das Display zeigt
   `Pico64` und darunter `Kabelverbindung`. Zurück zum Akku: „Betrieb: Akku (Bluetooth)“.
 
-### Koppeln: die Tastatur an einen bestimmten C64 binden
+### Koppeln: die Tastatur an bestimmte C64 binden
 
-Die Tastatur merkt sich **einen** Pico64 und verbindet sich danach nur noch mit ihm. Das ist wichtig,
-wenn mehrere C64 mit Pico64 im Raum stehen.
+Die Tastatur merkt sich **bis zu 4 Pico64** (ab 0.2.15) und verbindet sich nur mit ihnen. Das ist
+wichtig, wenn mehrere C64 mit Pico64 im Raum stehen. Sind mehrere davon an, nimmt sie den mit dem
+stärksten Signal.
 
 1. **C= und CTRL gedrückt halten und dabei einschalten.** Alternativ im Menü „Bluetooth“ wählen
-   (siehe unten). Eine neue Tastatur koppelt beim ersten Einschalten von selbst.
+   (siehe unten). Eine neue Tastatur koppelt beim ersten Einschalten von selbst. Die schon
+   gekoppelten Pico64 bleiben; sind es 4, ersetzt der neue den am längsten nicht benutzten.
 2. Das Display zeigt `Koppeln: nah an C64`, die LED am Pico blinkt schnell.
 3. Die Tastatur **10–40 cm an den gewünschten C64** halten. Bei geschlossenem Gehäuse eher dichter.
 4. Nach wenigen Sekunden zeigt das Display `Gekoppelt Pico64 03ec`. Auf dem C64-Bildschirm erscheint
@@ -82,7 +84,35 @@ wenn mehrere C64 mit Pico64 im Raum stehen.
    Kennung des Pico64.
 
 Danach ist die Entfernung egal. Die Tastatur verbindet sich auch nach dem Aus- und Einschalten nur
-noch mit diesem Pico64.
+noch mit den gekoppelten Pico64.
+
+### Profile: jeder C64 mit eigenen Einstellungen (ab 0.2.15)
+
+Jeder gekoppelte Pico64 hat ein eigenes **Profil**. Beim Verbinden lädt die Tastatur es automatisch,
+das Display zeigt kurz z. B. `Profil C64U` und `Kernal aus`. So steht am C64U „Kernal = Aus“, am C64C
+die Liste mit 7 Kernals und am Brotkasten die mit 8 – ohne umzustellen.
+
+- **Im Profil:** Kernal (Aus / Liste, 7 oder 8, aktueller Kernal), Prev/Next, LED-Streifen (an/aus,
+  Effekt, Helligkeit). **Für alle gleich:** Display, Ton, Ruhemodus, Betrieb, LED-Anzahl,
+  Kernal-Namen und USB.
+- Ein neues Profil startet mit den gerade aktiven Einstellungen. Das Kabel hat ein eigenes Profil.
+- Eine schon vor 0.2.15 gekoppelte Tastatur behält ihren Pico64 als Profil 1 mit allen Einstellungen.
+- **Name:** Menü „Profil-Name“ – Prev wählt P1 … P4 / Kabel, dann den Namen tippen (bis 10 Zeichen).
+  Das Startbild zeigt dann `BT C64U` statt der Kennung.
+- **Löschen:** Menü „Profil loeschen“ – Prev wählt, RETURN vergisst den Pico64 samt Einstellungen.
+- Auch auf der [Einstellungsseite](https://1mhz.de/Pico64/konsole.html) unter „C64 & Profile“.
+
+### Zu einem anderen C64 wechseln (ab 0.2.15)
+
+| Tasten | Wirkung |
+|---|---|
+| **C= halten + Next** | zum nächsten C64 |
+| **C= halten + Prev** | zum vorigen C64 |
+| **C= allein 1,5 s halten**, dann **+** / **−** | nächster / voriger C64 (das Display zeigt „C64 wechseln“) |
+
+Die Tastatur trennt, sucht etwa 1,5 s nach den gekoppelten Pico64 und nimmt den nächsten in der
+Reihenfolge P1 → P4, der gerade an ist. Ausgeschaltete werden übersprungen; ist kein anderer an,
+verbindet sie sich wieder mit dem alten. + und − gehen dabei nicht an den C64. Nur mit Bluetooth.
 
 ## 4. Die Taster Prev und Next
 
@@ -212,9 +242,11 @@ Ausschalten und bei einem Firmware-Update erhalten.
 | 16 | F-Texte | z. B. `CTRL+F1 9 Tasten` | Prev = F1 … F8 wählen, RETURN = Aufnahme starten (Menü schließt sich), SHIFT + CLR/HOME = leeren (Abschnitt 4) |
 | 17 | Display | keins · **0,91" 128x32** · 0,96" 128x64 · 1,3" SH1106 | Art des Displays, wird beim Schließen übernommen |
 | 18 | Display drehen | **nein** · ja | um 180° gedreht, falls das Display andersherum eingebaut ist |
-| 19 | Bluetooth | neu koppeln (zeigt den gekoppelten Pico64) | Prev = neu koppeln (Abschnitt 3), das Menü schließt sich dabei |
-| 20 | Info | Firmware-Version | nur Anzeige |
-| 21 | Ende | speichern | Prev = Menü schließen |
+| 19 | Bluetooth | Pico64 dazu koppeln | Prev = einen weiteren Pico64 koppeln (Abschnitt 3), das Menü schließt sich dabei |
+| 20 | Profil-Name | z. B. `*P1 a3f1 C64U_` | Prev = Profil wählen (P1–P4, Kabel; `*` = aktiv), Namen **auf der Tastatur tippen** (bis 10 Zeichen) |
+| 21 | Profil loeschen | z. B. `P2 7c20 ?` | Prev = Profil wählen, RETURN = Pico64 und Einstellungen vergessen |
+| 22 | Info | Firmware-Version | nur Anzeige |
+| 23 | Ende | speichern | Prev = Menü schließen |
 
 **LED-Streifen am Akku:** Ein WS2812B-Streifen braucht auch dunkel etwa 1 mA pro LED, leuchtend
 deutlich mehr. Für lange Akkulaufzeit „Auto“ wählen oder den Streifen abziehen.
@@ -287,7 +319,8 @@ sinnlos. Wer sie nicht möchte, schaltet sie bewusst mit „Ruhemodus-Toene: Aus
 | RESTORE halten + Prev / Next, RESTORE loslassen | Kernal zurück / weiter (Menü „Kernal“ an, Pico64 ab 0.15.0) |
 | RESTORE + Prev / Next (USB, VICE / MiSTer) | Alt+8 / Alt+C bzw. F12 |
 | RESTORE + Next / Prev (Kernal „Aus“, Pico64 im C64U) | Menü / Freeze (ab 0.2.14) |
-| C= + CTRL beim Einschalten halten | neu koppeln |
+| C= + CTRL beim Einschalten halten | einen weiteren Pico64 koppeln |
+| C= + Next / Prev, oder C= 1,5 s halten + **+** / **−** | nächster / voriger C64 (ab 0.2.15) |
 | CTRL + C= + F1 | Version und Akkustand auf den C64 tippen |
 | CTRL + C= + F7 | sofort in den Ruhemodus (am Akku) |
 | CTRL + C= + F3 | Info des Pico64 auf den C64 tippen (Pico64 ab 0.15.0) |
@@ -305,7 +338,7 @@ Shift Lock rastet wie beim Original ein und wirkt wie gehaltenes SHIFT.
 | Problem | Lösung |
 |---|---|
 | Am Kabel kommt nichts an | Menü „Betrieb: Kabel“ gewählt? Pico64-Firmware ab 0.13.1? |
-| Tastatur verbindet sich nicht | Ist der Pico64 eingeschaltet? Ist sie mit einem anderen Pico64 gekoppelt? Dann neu koppeln (C= + CTRL beim Einschalten). |
+| Tastatur verbindet sich nicht | Ist der Pico64 eingeschaltet? Ist dieser Pico64 gekoppelt? Sonst dazu koppeln (C= + CTRL beim Einschalten). Mehrere an: C= + Next wechselt. |
 | Tasten landen im Rechner statt im C64 | Die Tastatur hängt am USB und hat keine Verbindung zum Pico64. Pico64 einschalten oder „USB-Tastatur: Aus“. |
 | LED-Streifen bleibt dunkel | Menü „LED-Streifen: Ein“ (am Akku nicht „Auto“). Ist GP26 mit M2 Pin 9 verbunden? |
 | Prev/Next reagieren nicht | Im LED-Modus bei ausgeschaltetem Streifen gewollt. Im Emulator-Modus nur am USB. |
