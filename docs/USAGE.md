@@ -155,7 +155,7 @@ the hard reset (2 s later). For the **C64C switch** (7 kernals, Pico64 `!km7`) c
 
 ### C64 Ultimate: RESTORE + Next / Prev = menu / freeze (from 0.2.14)
 
-With the [Pico64 0.15.2 or newer](https://github.com/do2mad/pico64-keyboard#c64-ultimate-c64u-from-0152)
+With the [Pico64 0.15.3 or newer](https://github.com/do2mad/pico64-keyboard#c64-ultimate-c64u-from-0152)
 in a **C64 Ultimate**, it works that machine's buttons. Like Sven Petersen's firmware:
 
 | Keys | C64U |
@@ -181,11 +181,27 @@ cursor keys, colours and graphic characters too):
 - **Hold CTRL + F key 2 s:** record into this key (beep, display "Aufnahme"). Then type as usual –
   everything goes to the C64 as always. **CTRL + F key** ends and stores it.
 - Or in the menu "F-Texte": Prev chooses the key, RETURN starts recording.
+- When playing, SHIFT (CTRL, C=) goes down 25 ms before the key and up again after it, like typing by
+  hand (from 0.2.16 – before, the C64U sometimes got "lo" instead of "lO").
 - While loading the C64 does not scan the keyboard – for "load, then LIST" use the keyboard buffer:
   record `poke631,76:poke632,201:poke633,13:poke198,3:lO"$",8` + RETURN as a text.
 - Console: `!m` list, `!m1 text` set (`|` = RETURN), `!m1-` empty, `!mr1` / `!mp1`.
 - The Pico64 0.15.1 or newer works the same way for the real C64 keyboard, with its own macros. The
   keyboard catches CTRL + F key itself, the Pico64 never gets it from it.
+
+### F-key sets (from 0.2.16)
+
+There are **3 sets** of 8 texts each, e.g. one for BASIC, one for the assembler and one for games.
+The texts you had are set 1.
+
+- **Hold C= alone 1.5 s, then 1 / 2 / 3:** choose the set. The display shows e.g. `F-Satz 2 Turbo Ass`,
+  the digit does not reach the C64.
+- **Every C64 (profile) keeps its own set**, the cable too. Switch the C64 and its set comes along.
+- Menu "F-Satz": Prev chooses the set, type the name on the keyboard (up to 10 characters).
+- Recording, playing and emptying always work on the chosen set.
+- Console: `!ms` list, `!ms2` choose set 2, `!mn2 Turbo Ass` name it.
+- Settings page: set and name above the F keys; the backup takes all sets and loads each one back
+  into a set of your choice – handy for handing finished sets to other keyboards.
 
 ## 5. The menu
 
@@ -235,13 +251,14 @@ display briefly shows "Gespeichert" (saved). The settings survive switching off 
 | 14 | Kernal | **Aus** (off) · Liste 1, 8 Kernal · … · Liste 3, 7 Kernal (list) | kernal choice with RESTORE + Prev / Next, which name list applies and how many kernals (7 = C64C switch on the Pico64 with `!km7`, from 0.2.13; section 4) |
 | 15 | Kernal-Namen (kernal names) | e.g. `L1 K3:JiffyDOS_` | Prev = choose kernal 1–8, **type the name on the keyboard** (up to 12 characters, DEL deletes, SHIFT + CLR clears); while this entry is shown nothing goes to the C64. For the chosen list ("Aus": list 1), saved when the menu closes |
 | 16 | F-Texte (F-key texts) | e.g. `CTRL+F1 9 Tasten` | Prev = choose F1 … F8, RETURN = start recording (the menu closes), SHIFT + CLR/HOME = empty it (section 4) |
-| 17 | Display | keins (none) · **0.91" 128x32** · 0.96" 128x64 · 1.3" SH1106 | display type, applied when the menu closes |
-| 18 | Display drehen (turn display) | **nein** · ja | turned by 180° if the display is mounted the other way round |
-| 19 | Bluetooth | Pico64 dazu koppeln (couple one more) | Prev = couple one more Pico64 (section 3), the menu closes |
-| 20 | Profil-Name (profile name) | e.g. `*P1 a3f1 C64U_` | Prev = choose the profile (P1–P4, Kabel; `*` = active), **type the name on the keyboard** (up to 10 characters) |
-| 21 | Profil loeschen (delete profile) | e.g. `P2 7c20 ?` | Prev = choose, RETURN = forget the Pico64 and its settings |
-| 22 | Info | firmware version | display only |
-| 23 | Ende (end) | speichern (save) | Prev = close the menu |
+| 17 | F-Satz (F-key set) | e.g. `Satz 2 Turbo Ass_` | Prev = choose set 1–3 (for this C64), **type the name on the keyboard** (up to 10 characters), from 0.2.16 |
+| 18 | Display | keins (none) · **0.91" 128x32** · 0.96" 128x64 · 1.3" SH1106 | display type, applied when the menu closes |
+| 19 | Display drehen (turn display) | **nein** · ja | turned by 180° if the display is mounted the other way round |
+| 20 | Bluetooth | Pico64 dazu koppeln (couple one more) | Prev = couple one more Pico64 (section 3), the menu closes |
+| 21 | Profil-Name (profile name) | e.g. `*P1 a3f1 C64U_` | Prev = choose the profile (P1–P4, Kabel; `*` = active), **type the name on the keyboard** (up to 10 characters) |
+| 22 | Profil loeschen (delete profile) | e.g. `P2 7c20 ?` | Prev = choose, RETURN = forget the Pico64 and its settings |
+| 23 | Info | firmware version | display only |
+| 24 | Ende (end) | speichern (save) | Prev = close the menu |
 
 **LED strip on the battery:** a WS2812B strip draws about 1 mA per LED even when dark, much more when
 lit. For a long battery life choose "Auto" or unplug the strip.
@@ -313,6 +330,7 @@ would be useless. To get rid of them, switch them off on purpose with "Ruhemodus
 | RESTORE + Next / Prev (kernal "Aus", Pico64 in a C64U) | menu / freeze (from 0.2.14) |
 | hold C= + CTRL while switching on | couple one more Pico64 |
 | C= + Next / Prev, or hold C= 1.5 s + **+** / **−** | next / previous C64 (from 0.2.15) |
+| hold C= 1.5 s + **1** / **2** / **3** | choose the F-key set (from 0.2.16) |
 | CTRL + C= + F1 | type version and battery level on the C64 |
 | CTRL + C= + F7 | sleep right now (on the battery) |
 | CTRL + C= + F3 | type the Pico64's info on the C64 (Pico64 0.15.0 or newer) |

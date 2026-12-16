@@ -14,7 +14,7 @@ C64 Keyboard ──J1 cable──> Pico 2 W (CBM2 PCB) ──Bluetooth or cable 
 
 ![C64 Keyboard with Pico 2 W](docs/images/top.jpg)
 
-> **Status v0.2.15:** built and tested on Martin's keyboard: Bluetooth to the Pico64 with coupling,
+> **Status v0.2.16:** built and tested on Martin's keyboard: Bluetooth to the Pico64 with coupling,
 > USB keyboard, display with menu, speaker, LED strip, battery with sleep mode. Tried with two keyboards and two
 > C64 with a Pico64 side by side: profiles and switching work.
 
@@ -60,9 +60,10 @@ In detail with all menu entries: **[user guide](docs/USAGE.md)**
 | **CTRL + F1 … F8** short | play your own text (from 0.2.13, F2/F4/F6/F8 with SHIFT) |
 | **hold CTRL + F key 2 s** | record a text: then type as usual (it goes to the C64 as always), end with CTRL + F key; 8 texts of 500 keys each |
 | **hold RESTORE + Prev / Next**, let go of RESTORE | kernal back / forward with its name on the display (from 0.2.12, menu "Kernal"), on USB with VICE Alt+8 / Alt+C |
-| hold RESTORE + **Next / Prev** (menu "Kernal" = Aus) | **C64 Ultimate** with the Pico64 0.15.2: menu / freeze (from 0.2.14) |
+| hold RESTORE + **Next / Prev** (menu "Kernal" = Aus) | **C64 Ultimate** with the Pico64 0.15.3: menu / freeze (from 0.2.14) |
 | C= + CTRL while switching on | couple one more Pico64 (up to 4, see below) |
 | **C= + Next / Prev**, or **hold C= 1.5 s, then + / −** | to the next / previous coupled C64 that is on – its profile comes along (from 0.2.15) |
+| **hold C= 1.5 s, then 1 / 2 / 3** | choose the F-key set, every C64 keeps its own (from 0.2.16) |
 | RESTORE + F1 / F2 / F3 / F5 / F7 / F8 | USB output: MiSTer / VICE / PC DE / PC US / Mac DE / Mac US |
 
 **In the menu** only Prev and Next are used – the keyboard keeps typing on the C64 meanwhile.
@@ -93,6 +94,7 @@ The menu texts are German.
 | Kernal | **Aus** (off) · Liste 1 · Liste 2 · Liste 3 (list), each with 8 or 7 kernals (7 = C64C switch, Pico64 0.15.1 or newer with `!km7`) |
 | Kernal-Namen (kernal names) | 8 names per list, typed on the keyboard (up to 12 characters) |
 | F-Texte (F-key texts) | Prev chooses F1 … F8, RETURN starts recording, SHIFT + CLR/HOME empties it |
+| F-Satz (F-key set) | Prev chooses set 1–3, type the name (up to 10 characters) |
 | Display | none · **0.91" 128x32** · 0.96" 128x64 · 1.3" SH1106 |
 | Display drehen | turned 180°: no · yes |
 | Bluetooth | couple one more Pico64 |
