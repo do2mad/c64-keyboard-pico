@@ -13,6 +13,7 @@ add_executable(c64_keyboard_pico
     main.c
     c64_scan.c
     macro.c
+    pswitch.c
     ftext.c
     usb_kbd.c
     usb_out.c

@@ -17,6 +17,7 @@
 // used (stand-alone keyboard, the display shows that it is on).
 
 #include "ui.h"
+#include "pswitch.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -724,6 +725,18 @@ static bool link_switch(bool next, const kb_state_t *k) {
     message(next ? "Naechster C64" : "Voriger C64", "suche ...");
     board_tone(next ? 4000 : 2000, 60);
     return true;
+}
+
+void ui_pswitch(int ev) {
+    if (ev == PS_READY) {
+        if (wire_connected() || ble_link_count() < 2) return;   // nothing to switch: C= stays plain C=
+        message("C64 wechseln", "+ naechster - voriger");
+        board_tone(3000, 60);
+        return;
+    }
+    kb_state_t only = {0};
+    kb_press_code(&only, C_CMDR);
+    link_switch(ev == PS_NEXT, &only);
 }
 
 static void prev_next_short(bool next) {

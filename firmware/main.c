@@ -68,11 +68,12 @@
 #include "wire.h"
 #include "settings.h"
 #include "ui.h"
+#include "pswitch.h"
 #include "sleep.h"
 #include "board.h"
 
 #define PRODUCT     "C64 Keyboard Pico"
-#define FW_VERSION  "0.2.15-test2"
+#define FW_VERSION  "0.2.15-test3"
 #define INFO_PREFIX "c64kbp v"
 
 // The timer runs every 1 ms. The keyboard is scanned every 1 ms with the cable to the
@@ -470,6 +471,11 @@ static void tick_body(void) {
         if (ui_take_restore_tap()) tap_until = make_timeout_time_ms(100);
         if (!time_reached(tap_until)) s.restore = true;
         if (!time_reached(k_until)) { s.restore = true; kb_press_code(&s, k_code); }
+        // C= held 1.5 s, then + / - : next / previous coupled Pico64 (pswitch.c, like C= + Next / Prev)
+        if (!hold && !macro_busy() && !ftext_busy() && ftext_recording() < 0) {
+            int ps = pswitch_filter(&s);
+            if (ps != PS_NONE) ui_pswitch(ps);
+        }
         if (hold || sleep_req >= 0) memset(&s, 0, sizeof(s));   // menu open / going to sleep: nothing goes out
         if (memcmp(&s, &last_out, sizeof(s)) != 0) {
             last_out = s;
