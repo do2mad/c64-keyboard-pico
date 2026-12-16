@@ -16,6 +16,9 @@
 
 settings_t cfg;
 static void load_kernal_names(void);
+static void load_profiles(void);
+static int prof_cur;
+static void prof_save_cur(void);
 
 static void defaults(void) {
     memset(&cfg, 0, sizeof(cfg));
@@ -33,6 +36,7 @@ static void defaults(void) {
 void settings_load(void) {
     defaults();
     load_kernal_names();
+    load_profiles();
     const btstack_tlv_t *tlv; void *ctx;
     btstack_tlv_get_instance(&tlv, &ctx);
     settings_t s;
@@ -114,7 +118,94 @@ void settings_save(void) {
     const btstack_tlv_t *tlv; void *ctx;
     btstack_tlv_get_instance(&tlv, &ctx);
     if (tlv) tlv->store_tag(ctx, TLV_TAG, (const uint8_t *)&cfg, sizeof(cfg));
-    printf("settings saved\n");
+    prof_save_cur();
+    printf("settings saved%s\n", prof_cur >= 0 ? " (with the profile)" : "");
+}
+
+// ---- profiles: own TLV tags 'C6P0'..'C6P4'
+#define TLV_PROF   0x43365030u              // 'C6P0' (+ profile)
+#define PROF_MAGIC 0xB1
+typedef struct {
+    uint8_t magic, btn_func, led_strip, led_mode, led_bright, kernal_sel;
+    char name[PROFILE_NAME_LEN + 1];
+} prof_t;
+static prof_t prof[PROFILES];
+static int prof_cur = -1;
+static void prof_from_cfg(prof_t *p);
+static void prof_store(int i);
+static void prof_save_cur(void) { if (prof_cur >= 0) { prof_from_cfg(&prof[prof_cur]); prof_store(prof_cur); } }
+
+static void prof_from_cfg(prof_t *p) {
+    p->magic = PROF_MAGIC;
+    p->btn_func = cfg.btn_func; p->led_strip = cfg.led_strip; p->led_mode = cfg.led_mode;
+    p->led_bright = cfg.led_bright; p->kernal_sel = cfg.kernal_sel;
+}
+
+static void prof_store(int i) {
+    const btstack_tlv_t *tlv; void *ctx;
+    btstack_tlv_get_instance(&tlv, &ctx);
+    if (tlv) tlv->store_tag(ctx, TLV_PROF + (uint32_t)i, (const uint8_t *)&prof[i], sizeof(prof[i]));
+}
+
+static void load_profiles(void) {
+    memset(prof, 0, sizeof(prof));
+    const btstack_tlv_t *tlv; void *ctx;
+    btstack_tlv_get_instance(&tlv, &ctx);
+    if (!tlv) return;
+    for (int i = 0; i < PROFILES; i++) {
+        prof_t p;
+        if (tlv->get_tag(ctx, TLV_PROF + (uint32_t)i, (uint8_t *)&p, sizeof(p)) != (int)sizeof(p)) continue;
+        if (p.magic != PROF_MAGIC || p.btn_func >= BTN_COUNT || p.led_strip >= ONOFF_COUNT || p.led_mode < 1 ||
+            p.led_mode > LED_MODES || p.led_bright > 4) continue;
+        p.name[PROFILE_NAME_LEN] = 0;
+        prof[i] = p;
+    }
+}
+
+int settings_profile_cur(void) { return prof_cur; }
+bool settings_profile_known(int p) { return p >= 0 && p < PROFILES && prof[p].magic == PROF_MAGIC; }
+const char *settings_profile_name(int p) { return (p >= 0 && p < PROFILES) ? prof[p].name : ""; }
+
+bool settings_profile_select(int p) {
+    if (p < 0 || p >= PROFILES || p == prof_cur) return false;
+    if (prof_cur >= 0) {                              // keep the one we leave (only if it changed)
+        prof_t old = prof[prof_cur];
+        prof_from_cfg(&prof[prof_cur]);
+        if (memcmp(&old, &prof[prof_cur], sizeof(old)) != 0) prof_store(prof_cur);
+    }
+    if (settings_profile_known(p)) {
+        cfg.btn_func = prof[p].btn_func; cfg.led_strip = prof[p].led_strip; cfg.led_mode = prof[p].led_mode;
+        cfg.led_bright = prof[p].led_bright; cfg.kernal_sel = prof[p].kernal_sel;
+        printf("profile %d: its settings\n", p + 1);
+    } else {                                          // new: starts with the settings in use now
+        prof_from_cfg(&prof[p]);
+        prof_store(p);
+        printf("profile %d: new, current settings taken over\n", p + 1);
+    }
+    prof_cur = p;
+    return true;
+}
+
+void settings_set_profile_name(int p, const char *name) {
+    if (p < 0 || p >= PROFILES) return;
+    if (!settings_profile_known(p)) prof_from_cfg(&prof[p]);
+    snprintf(prof[p].name, sizeof(prof[p].name), "%s", name);
+}
+
+void settings_save_profile_name(int p) {
+    if (p < 0 || p >= PROFILES) return;
+    if (p == prof_cur) prof_from_cfg(&prof[p]);
+    prof_store(p);
+    printf("profile %d name: %s\n", p + 1, prof[p].name);
+}
+
+void settings_profile_forget(int p) {
+    if (p < 0 || p >= PROFILES) return;
+    memset(&prof[p], 0, sizeof(prof[p]));
+    const btstack_tlv_t *tlv; void *ctx;
+    btstack_tlv_get_instance(&tlv, &ctx);
+    if (tlv) tlv->delete_tag(ctx, TLV_PROF + (uint32_t)p);
+    if (p == prof_cur) prof_cur = -1;
 }
 
 uint8_t settings_bright(void) { return (uint8_t)(8u << cfg.led_bright); }

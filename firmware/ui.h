@@ -27,6 +27,8 @@ bool ui_restore_out(void);
 bool ui_digits_held_back(void);
 /** A short RESTORE is due (RESTORE released before the hold-back time, no Prev / Next). */
 bool ui_take_restore_tap(void);
+/** C= held 1.5 s (PS_READY: shown), then + / - (PS_NEXT / PS_PREV: switch the Pico64), see pswitch.c. */
+void ui_pswitch(int ev);
 void ui_wake(void);                     // key activity: display on again
 void ui_coupled(void);                  // a Pico64 was just coupled: message on the display
 /** Supply as text for the display, e.g. "Akku 3.92V 80%". */

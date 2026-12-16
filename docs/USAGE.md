@@ -68,13 +68,14 @@ connects to it in two ways:
   is then off and the keyboard reacts as fast as a built-in one (3–5 ms). The display shows `Pico64`
   and below it `Kabelverbindung`. Back to the battery: "Betrieb: Akku (Bluetooth)".
 
-### Coupling: binding the keyboard to one C64
+### Coupling: binding the keyboard to certain C64
 
-The keyboard remembers **one** Pico64 and from then on only connects to that one – important when
-several C64 with a Pico64 are in the room.
+The keyboard remembers **up to 4 Pico64** (from 0.2.15) and only connects to those – important when
+several C64 with a Pico64 are in the room. With several of them on it takes the strongest signal.
 
 1. **Hold C= and CTRL while switching on.** Or choose "Bluetooth" in the menu (see below). A new
-   keyboard couples by itself on the first start.
+   keyboard couples by itself on the first start. The coupled ones stay; with 4 the new one replaces
+   the one not used longest.
 2. The display shows `Koppeln: nah an C64` (coupling: close to the C64), the Pico LED flashes fast.
 3. Hold the keyboard **10–40 cm from the C64** you want – closer with the case closed.
 4. After a few seconds the display shows `Gekoppelt Pico64 03ec` (coupled), and the C64 screen shows
@@ -82,7 +83,35 @@ several C64 with a Pico64 are in the room.
    the Pico64.
 
 From then on the distance does not matter. Also after switching off and on, the keyboard only
-connects to this Pico64.
+connects to the coupled Pico64.
+
+### Profiles: every C64 with its own settings (from 0.2.15)
+
+Every coupled Pico64 has its own **profile**. On connecting the keyboard loads it, the display shows
+e.g. `Profil C64U` and `Kernal aus`. So the C64U has "Kernal = Aus", the C64C the list with 7 kernals
+and the breadbin the one with 8 – without changing anything.
+
+- **In the profile:** kernal (off / list, 7 or 8, current kernal), Prev/Next, LED strip (on/off,
+  effect, brightness). **The same for all:** display, sound, sleep, "Betrieb", LED count, kernal
+  names and USB.
+- A new profile starts with the settings in use. The cable has a profile of its own.
+- A keyboard coupled before 0.2.15 keeps its Pico64 as profile 1 with all its settings.
+- **Name:** menu "Profil-Name" – Prev chooses P1 … P4 / Kabel, then type the name (up to 10
+  characters). The home screen then shows `BT C64U` instead of the address.
+- **Delete:** menu "Profil loeschen" – Prev chooses, RETURN forgets the Pico64 and its settings.
+- Also on the [settings page](https://1mhz.de/Pico64/konsole.html) under "C64 & profiles".
+
+### Switching to another C64 (from 0.2.15)
+
+| Keys | Action |
+|---|---|
+| **hold C= + Next** | to the next C64 |
+| **hold C= + Prev** | to the previous C64 |
+| **hold C= alone 1.5 s**, then **+** / **−** | next / previous C64 (the display shows "C64 wechseln") |
+
+The keyboard disconnects, searches for about 1.5 s for the coupled Pico64 and takes the next one in
+the order P1 → P4 that is on. Those switched off are skipped; with no other one on it connects to the
+old one again. + and − do not reach the C64. Bluetooth only.
 
 ## 4. The Prev and Next keys
 
@@ -208,9 +237,11 @@ display briefly shows "Gespeichert" (saved). The settings survive switching off 
 | 16 | F-Texte (F-key texts) | e.g. `CTRL+F1 9 Tasten` | Prev = choose F1 … F8, RETURN = start recording (the menu closes), SHIFT + CLR/HOME = empty it (section 4) |
 | 17 | Display | keins (none) · **0.91" 128x32** · 0.96" 128x64 · 1.3" SH1106 | display type, applied when the menu closes |
 | 18 | Display drehen (turn display) | **nein** · ja | turned by 180° if the display is mounted the other way round |
-| 19 | Bluetooth | neu koppeln (couple again), shows the coupled Pico64 | Prev = couple again (section 3), the menu closes |
-| 20 | Info | firmware version | display only |
-| 21 | Ende (end) | speichern (save) | Prev = close the menu |
+| 19 | Bluetooth | Pico64 dazu koppeln (couple one more) | Prev = couple one more Pico64 (section 3), the menu closes |
+| 20 | Profil-Name (profile name) | e.g. `*P1 a3f1 C64U_` | Prev = choose the profile (P1–P4, Kabel; `*` = active), **type the name on the keyboard** (up to 10 characters) |
+| 21 | Profil loeschen (delete profile) | e.g. `P2 7c20 ?` | Prev = choose, RETURN = forget the Pico64 and its settings |
+| 22 | Info | firmware version | display only |
+| 23 | Ende (end) | speichern (save) | Prev = close the menu |
 
 **LED strip on the battery:** a WS2812B strip draws about 1 mA per LED even when dark, much more when
 lit. For a long battery life choose "Auto" or unplug the strip.
@@ -280,7 +311,8 @@ would be useless. To get rid of them, switch them off on purpose with "Ruhemodus
 | hold RESTORE + Prev / Next, let go of RESTORE | kernal back / forward (menu "Kernal" on, Pico64 0.15.0 or newer) |
 | RESTORE + Prev / Next (USB, VICE / MiSTer) | Alt+8 / Alt+C or F12 |
 | RESTORE + Next / Prev (kernal "Aus", Pico64 in a C64U) | menu / freeze (from 0.2.14) |
-| hold C= + CTRL while switching on | couple again |
+| hold C= + CTRL while switching on | couple one more Pico64 |
+| C= + Next / Prev, or hold C= 1.5 s + **+** / **−** | next / previous C64 (from 0.2.15) |
 | CTRL + C= + F1 | type version and battery level on the C64 |
 | CTRL + C= + F7 | sleep right now (on the battery) |
 | CTRL + C= + F3 | type the Pico64's info on the C64 (Pico64 0.15.0 or newer) |
@@ -298,7 +330,7 @@ Shift Lock latches like on the original and acts like a held SHIFT.
 | Problem | Solution |
 |---|---|
 | Nothing arrives over the cable | Menu "Betrieb: Kabel" chosen? Pico64 firmware 0.13.1 or newer? |
-| The keyboard does not connect | Is the Pico64 switched on? Is the keyboard coupled to another Pico64? Then couple again (C= + CTRL while switching on). |
+| The keyboard does not connect | Is the Pico64 switched on? Is this Pico64 coupled? Otherwise couple it too (C= + CTRL while switching on). Several on: C= + Next switches. |
 | Keys land on the computer instead of the C64 | The keyboard is on USB without a connection to the Pico64. Switch on the Pico64 or set "USB-Tastatur: Aus". |
 | The LED strip stays dark | Menu "LED-Streifen: Ein" (not "Auto" on the battery). Is GP26 wired to M2 pin 9? |
 | Prev/Next do nothing | Intended in LED mode with the strip off. In emulator mode only on USB. |

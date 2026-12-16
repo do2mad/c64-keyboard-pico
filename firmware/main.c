@@ -18,6 +18,8 @@
 //   !r    Bluetooth: disconnect and search again
 //   !u    USB keyboard output, !u0..!u5 choose it (see usb_out.c)
 //   !v    supply voltage
+//   !c    couple one more Pico64, !cn / !cp next / previous coupled Pico64, !cf1..!cf5 forget profile
+//   (5 = cable); !=pname <1..5> <name> names a profile (0.2.15)
 // Menu "Betrieb": Akku (Bluetooth) or Kabel (cable to the Pico64, J2-2 goes to M2 pin 11 = Shift
 // Lock reset, see wire.c).
 //   !z    sleep now (dormant), !zl light sleep (for measuring), !zt<min> sleep time 1..60 (test)
@@ -68,11 +70,12 @@
 #include "wire.h"
 #include "settings.h"
 #include "ui.h"
+#include "pswitch.h"
 #include "sleep.h"
 #include "board.h"
 
 #define PRODUCT     "C64 Keyboard Pico"
-#define FW_VERSION  "0.2.14"
+#define FW_VERSION  "0.2.15"
 #define INFO_PREFIX "c64kbp v"
 
 // The timer runs every 1 ms. The keyboard is scanned every 1 ms with the cable to the
@@ -260,6 +263,14 @@ static void web_dump(void) {
     printf("#info link %s\n", wire_connected() ? "Kabel" : ble_link_ready() ? "Bluetooth" : "-");
     printf("#cfg log %d\n", key_log ? 1 : 0);
     ui_web_dump();
+    // coupled Pico64 / profiles (0.2.15): #cpl <1..4 | 5 = cable> <address | -> <connected 0/1> <name>
+    for (int p = 0; p < PROFILES; p++) {
+        bool cable = p == PROFILE_CABLE;
+        const char *a = cable ? "-" : ble_link_place_short(p);
+        if (!cable && !a[0]) continue;
+        bool now = cable ? wire_connected() : ble_link_place() == p;
+        printf("#cpl %d %s %d %s\n", p + 1, a, now ? 1 : 0, settings_profile_name(p));
+    }
     for (int f = 1; f <= 8; f++) {
         printf("#ftx %d ", f);
         ftext_print_text(fkey_slot(f));
@@ -275,6 +286,17 @@ static void web_set(const char *a) {
     while (*a && *a != ' ' && n < (int)sizeof(key) - 1) key[n++] = (char)tolower((unsigned char)*a++);
     key[n] = 0;
     while (*a == ' ') a++;
+    if (!strcmp(key, "pname")) {                           // !=pname <profile 1..5> <name>
+        int p = (*a >= '1' && *a <= '5') ? *a++ - '1' : -1;
+        if (*a == ' ') a++;
+        if (p < 0) { printf("#err pname\n"); return; }
+        char nm[PROFILE_NAME_LEN + 1];
+        snprintf(nm, sizeof(nm), "%s", a);
+        settings_set_profile_name(p, nm);
+        settings_save_profile_name(p);
+        printf("#ok pname %d\n", p + 1);
+        return;
+    }
     if (!strcmp(key, "kname")) {                           // !=kname <list 1..3> <kernal 1..8> <name>
         int l = 0, k = 0;
         if (*a >= '1' && *a <= '3') l = *a++ - '0';
@@ -302,6 +324,16 @@ static void console(void) {
             if (!strcmp(line, "d"))       { key_log = !key_log; printf("key log %s\n", key_log ? "on" : "off"); }
             else if (!strcmp(line, "!s")) status();
             else if (!strcmp(line, "!r")) ble_link_reconnect();
+            else if (!strcmp(line, "!c")) ble_link_pair_new();
+            else if (!strcmp(line, "!cn") || !strcmp(line, "!cp")) {
+                if (!ble_link_switch(line[2] == 'n' ? 1 : -1)) printf("switch: needs Bluetooth and 2 coupled Pico64\n");
+            }
+            else if (!strncmp(line, "!cf", 3) && line[3] >= '1' && line[3] <= '5' && !line[4]) {
+                int p = line[3] - '1';
+                settings_profile_forget(p);
+                if (p != PROFILE_CABLE) ble_link_forget(p);
+                printf("profile %d forgotten\n", p + 1);
+            }
             else if (!strcmp(line, "!v")) printf("supply: %s\n", battery_text(wire_powered()));
             else if (!strcmp(line, "!l")) printf("start log:\n%s", startlog);
             else if (!strcmp(line, "!rp")) {
@@ -470,6 +502,11 @@ static void tick_body(void) {
         if (ui_take_restore_tap()) tap_until = make_timeout_time_ms(100);
         if (!time_reached(tap_until)) s.restore = true;
         if (!time_reached(k_until)) { s.restore = true; kb_press_code(&s, k_code); }
+        // C= held 1.5 s, then + / - : next / previous coupled Pico64 (pswitch.c, like C= + Next / Prev)
+        if (!hold && !macro_busy() && !ftext_busy() && ftext_recording() < 0) {
+            int ps = pswitch_filter(&s);
+            if (ps != PS_NONE) ui_pswitch(ps);
+        }
         if (hold || sleep_req >= 0) memset(&s, 0, sizeof(s));   // menu open / going to sleep: nothing goes out
         if (memcmp(&s, &last_out, sizeof(s)) != 0) {
             last_out = s;

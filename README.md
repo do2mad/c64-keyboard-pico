@@ -14,7 +14,7 @@ C64 Keyboard ──J1 cable──> Pico 2 W (CBM2 PCB) ──Bluetooth or cable 
 
 ![C64 Keyboard with Pico 2 W](docs/images/top.jpg)
 
-> **Status v0.2.14:** built and tested on Martin's keyboard: Bluetooth to the Pico64 with coupling,
+> **Status v0.2.15:** built and tested on Martin's keyboard: Bluetooth to the Pico64 with coupling,
 > USB keyboard, display with menu, speaker, LED strip, battery with sleep mode. Coupling with several Pico64 in the
 > same room is not tried yet.
 
@@ -61,7 +61,8 @@ In detail with all menu entries: **[user guide](docs/USAGE.md)**
 | **hold CTRL + F key 2 s** | record a text: then type as usual (it goes to the C64 as always), end with CTRL + F key; 8 texts of 500 keys each |
 | **hold RESTORE + Prev / Next**, let go of RESTORE | kernal back / forward with its name on the display (from 0.2.12, menu "Kernal"), on USB with VICE Alt+8 / Alt+C |
 | hold RESTORE + **Next / Prev** (menu "Kernal" = Aus) | **C64 Ultimate** with the Pico64 0.15.2: menu / freeze (from 0.2.14) |
-| C= + CTRL while switching on | forget the coupled Pico64 and couple again (see below) |
+| C= + CTRL while switching on | couple one more Pico64 (up to 4, see below) |
+| **C= + Next / Prev**, or **hold C= 1.5 s, then + / −** | to the next / previous coupled C64 that is on – its profile comes along (from 0.2.15) |
 | RESTORE + F1 / F2 / F3 / F5 / F7 / F8 | USB output: MiSTer / VICE / PC DE / PC US / Mac DE / Mac US |
 
 **In the menu** only Prev and Next are used – the keyboard keeps typing on the C64 meanwhile.
@@ -94,7 +95,9 @@ The menu texts are German.
 | F-Texte (F-key texts) | Prev chooses F1 … F8, RETURN starts recording, SHIFT + CLR/HOME empties it |
 | Display | none · **0.91" 128x32** · 0.96" 128x64 · 1.3" SH1106 |
 | Display drehen | turned 180°: no · yes |
-| Bluetooth | couple again (shows the coupled Pico64, e.g. `3f2a`) |
+| Bluetooth | couple one more Pico64 |
+| Profil-Name (profile name) | Prev chooses P1 … P4 / Kabel, type the name (up to 10 characters) |
+| Profil loeschen (delete profile) | Prev chooses, RETURN forgets that Pico64 and its settings |
 | Info | firmware version |
 
 **VICE:** RESTORE alone = F12 (RESTORE), hold 3 s = soft reset (Alt+F9), 5 s = hard reset
@@ -116,13 +119,14 @@ Measured by Martin at the battery (5000 mAh), keyboard connected via Bluetooth:
 
 A WS2812B strip draws about 1 mA per LED even when dark – on the battery it is worth unplugging it.
 
-## Coupling
+## Coupling and profiles
 
-The keyboard remembers **one** Pico64 and from then on only connects to that one – at any distance,
-even with several Pico64 in the room.
+The keyboard remembers **up to 4 Pico64** (from 0.2.15) and only connects to those – at any distance,
+even with several Pico64 in the room. Several of them on: it takes the strongest signal.
 
-1. **Hold C= + CTRL while switching on**, or choose "Bluetooth: neu koppeln" in the menu. A new
-   keyboard couples by itself on the first start.
+1. **Hold C= + CTRL while switching on**, or choose "Bluetooth: Pico64 dazu koppeln" in the menu. A
+   new keyboard couples by itself on the first start. The coupled ones stay; with 4 the new one
+   replaces the one not used longest.
 2. Hold the keyboard **10–40 cm from the C64** you want (closer with the case closed). The display
    shows "Koppeln: nah an C64", the Pico LED flashes fast. Only a Pico64 close by is taken, the
    strongest one wins.
@@ -130,6 +134,16 @@ even with several Pico64 in the room.
    `gekoppelt 3f2a c64kbp v0.2.12 akku 3.92v 80%` (address, firmware, supply).
 
 This prevents mix-ups but is no lock: the app or other devices can still connect to the Pico64.
+
+**Profiles:** every coupled Pico64 has its own settings – kernal (off / list, 7 or 8, current),
+Prev/Next and LED strip. They are loaded on connecting, the display shows e.g. `Profil C64U`. The
+cable has a profile of its own. Display, sound, sleep, "Betrieb" and the kernal names are the same
+for all. A keyboard coupled before 0.2.15 keeps its Pico64 as profile 1 with its settings.
+
+**Switching while on:** **C= + Next / Prev**, or **hold C= alone 1.5 s, then + / −** (+ and − do not
+reach the C64 then). The keyboard searches for about 1.5 s and takes the next coupled Pico64 that
+is on. Names and deleting: menu "Profil-Name" / "Profil loeschen", or the
+[settings page](https://1mhz.de/Pico64/konsole.html) ("C64 & Profile").
 
 ## Conversion
 

@@ -17,6 +17,7 @@
 // used (stand-alone keyboard, the display shows that it is on).
 
 #include "ui.h"
+#include "pswitch.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -123,11 +124,11 @@ static void apply_display(void) {
 // menu entries
 
 enum { M_BTN, M_LED, M_EFFECT, M_BRIGHT, M_COUNT, M_USBKBD, M_USB, M_SOUND, M_TUNE, M_DIM,
-       M_SLEEP, M_SLEEPTONE, M_LINK, M_KERNAL, M_KNAMES, M_FTEXT, M_OLED, M_FLIP, M_BT, M_INFO, M_END, M_ITEMS };
+       M_SLEEP, M_SLEEPTONE, M_LINK, M_KERNAL, M_KNAMES, M_FTEXT, M_OLED, M_FLIP, M_BT, M_PROF, M_PDEL, M_INFO, M_END, M_ITEMS };
 
 static const char *const item_name[M_ITEMS] = {
     "Prev/Next", "LED-Streifen", "LED-Effekt", "LED-Helligkeit", "LED-Anzahl", "USB-Tastatur", "USB-Ausgabe",
-    "Ton", "Startmelodie", "Display aus", "Ruhemodus", "Ruhemodus-Toene", "Betrieb", "Kernal", "Kernal-Namen", "F-Texte", "Display", "Display drehen", "Bluetooth", "Info", "Ende",
+    "Ton", "Startmelodie", "Display aus", "Ruhemodus", "Ruhemodus-Toene", "Betrieb", "Kernal", "Kernal-Namen", "F-Texte", "Display", "Display drehen", "Bluetooth", "Profil-Name", "Profil loeschen", "Info", "Ende",
 };
 
 static const char *const onoff_name[ONOFF_COUNT] = { "Aus", "Ein", "Auto" };
@@ -144,6 +145,17 @@ static bool    knames_dirty;
 // F-key texts: entry "F-Texte" - Prev chooses the key, RETURN records, CLR (SHIFT + HOME) empties
 static uint8_t ftext_f = 1;              // F-key 1..8
 static int ftext_slot_of(int f) { return (f & 1) ? (f - 1) / 2 : 4 + f / 2 - 1; }
+
+// Profiles (0.2.15): "Profil-Name" - Prev chooses the profile, typing names it; "Profil loeschen" -
+// Prev chooses, RETURN forgets the Pico64 and its settings
+static uint8_t prof_k;                   // profile shown, 0..PROFILES-1
+static bool    pname_dirty;
+static const char *prof_label(int p, char *buf, size_t n) {   // buf: 16
+    if (p == PROFILE_CABLE) snprintf(buf, n, "Kabel");
+    else if (ble_link_place_short(p)[0]) snprintf(buf, n, "P%u %s", (unsigned)(p & 7) + 1, ble_link_place_short(p));
+    else snprintf(buf, n, "P%u frei", (unsigned)(p & 7) + 1);
+    return buf;
+}
 
 static uint8_t kname_list(void) { uint8_t l = settings_kernal_list(); return l ? l : 1; }
 
@@ -300,8 +312,18 @@ static const char *item_value(int i) {
     case M_FLIP:   return cfg.oled_flip ? "ja" : "nein";
     case M_BT:
         if (ble_link_pairing()) return "koppelt ...";
-        snprintf(buf, sizeof(buf), "neu koppeln (%s)", ble_link_partner_short()[0] ? ble_link_partner_short() : "-");
+        snprintf(buf, sizeof(buf), "Pico64 dazu koppeln");
         return buf;
+    case M_PROF: case M_PDEL: {
+        char l[16];
+        prof_label(prof_k, l, sizeof(l));
+        bool usable = prof_k == PROFILE_CABLE || ble_link_place_short(prof_k)[0];
+        const char *mark = prof_k == settings_profile_cur() ? "*" : "";
+        if (i == M_PROF && usable) snprintf(buf, sizeof(buf), "%s%s %s_", mark, l, settings_profile_name(prof_k));
+        else if (usable)           snprintf(buf, sizeof(buf), "%s%s %s?", mark, l, settings_profile_name(prof_k));
+        else                       snprintf(buf, sizeof(buf), "%s", l);
+        return buf;
+    }
     case M_INFO:   snprintf(buf, sizeof(buf), "v%s", fw_version); return buf;
     case M_END:    return "speichern";
     }
@@ -346,6 +368,10 @@ static void item_change(int i, int dir) {
     case M_OLED:   cfg.oled = wrap(cfg.oled + dir, 0, OLED_COUNT - 1); break;   // applied when closing
     case M_FLIP:   cfg.oled_flip = !cfg.oled_flip; apply_display(); break;
     case M_BT:     ble_link_pair_new(); menu_close(); message("Koppeln", "nah an den C64"); return;
+    case M_PROF: case M_PDEL:
+        if (pname_dirty) { pname_dirty = false; settings_save_profile_name(prof_k); }
+        prof_k = wrap(prof_k + dir, 0, PROFILES - 1);
+        break;
     case M_END:    menu_close(); return;
     default: break;
     }
@@ -355,6 +381,7 @@ static void item_change(int i, int dir) {
 static void menu_open(void) {
     menu = true;
     item = 0;
+    prof_k = settings_profile_cur() >= 0 ? (uint8_t)settings_profile_cur() : 0;
     menu_activity = get_absolute_time();
     board_tone(3000, 60);
     ui_wake();
@@ -365,6 +392,7 @@ static void menu_open(void) {
 static void menu_close(void) {
     menu = false;
     if (knames_dirty) { knames_dirty = false; settings_save_kernal_names(kname_list()); }
+    if (pname_dirty) { pname_dirty = false; settings_save_profile_name(prof_k); }
     save_pending = false;
     settings_save();
     if (cfg.oled != applied_oled || cfg.oled_flip != applied_flip) apply_display();
@@ -397,7 +425,8 @@ static void draw_home(void) {
         else                 snprintf(line, sizeof(line), "Ausgabe %s", usb_out_mode_short(usb_out_mode()));
     }
     else if (wire_connected())        snprintf(line, sizeof(line), "Kabelverbindung");
-    else if (ble_link_ready())        snprintf(line, sizeof(line), "Bluetooth %s", ble_link_partner_short());
+    else if (ble_link_ready())        snprintf(line, sizeof(line), "BT %s", settings_profile_name(ble_link_place())[0] ?
+                                               settings_profile_name(ble_link_place()) : ble_link_partner_short());
     else if (ble_link_pairing())      snprintf(line, sizeof(line), "10-40 cm halten");
     else                              snprintf(line, sizeof(line), "Prev+Next = Menue");
 
@@ -411,7 +440,8 @@ static void draw_home(void) {
         oled_text(0, 0, 2, bigk);
         // second line: connection short on the left, 1MHz.de on the right (as on the normal screen)
         if (big && wire_connected())     snprintf(l2, sizeof(l2), "%s Kabel", link);
-        else if (big && ble_link_ready()) snprintf(l2, sizeof(l2), "%s BT %s", link, ble_link_partner_short());
+        else if (big && ble_link_ready()) snprintf(l2, sizeof(l2), "%s BT %s", link, settings_profile_name(ble_link_place())[0] ?
+                                                   settings_profile_name(ble_link_place()) : ble_link_partner_short());
         else if (big)                     snprintf(l2, sizeof(l2), "%s", link);   // USB
         else                              snprintf(l2, sizeof(l2), "%s", link);   // searching / no link
         oled_text(0, 2, 1, l2);
@@ -462,7 +492,7 @@ static void draw_menu(void) {
         oled_text(0, 1, 1, item_name[item]);
         int x = oled_text(0, 2, 1, "\xE2\x96\xB6 ");                 // ▶
         oled_text(x, 2, 1, item_value(item));
-        oled_text(0, 3, 1, item == M_KNAMES ? "Prev:Nr Tippen:Name" : item == M_FTEXT ? "Prev:F RETURN:Aufn." : "Next:Punkt Prev:Wert");
+        oled_text(0, 3, 1, item == M_KNAMES || item == M_PROF ? "Prev:Nr Tippen:Name" : item == M_FTEXT ? "Prev:F RETURN:Aufn." : item == M_PDEL ? "Prev:Nr RETURN:weg" : "Next:Punkt Prev:Wert");
         oled_invert_line(0);
         return;
     }
@@ -479,7 +509,7 @@ static void draw_menu(void) {
         oled_text(0, 1 + r, 1, l);
         if (i == item) oled_invert_line(1 + r);
     }
-    oled_text(0, 7, 1, item == M_KNAMES ? "Prev:Nr Tippen:Name" : item == M_FTEXT ? "Prev:F RETURN:Aufn." : "Next:Punkt Prev:Wert");
+    oled_text(0, 7, 1, item == M_KNAMES || item == M_PROF ? "Prev:Nr Tippen:Name" : item == M_FTEXT ? "Prev:F RETURN:Aufn." : item == M_PDEL ? "Prev:Nr RETURN:weg" : "Next:Punkt Prev:Wert");
 }
 
 // characters on the display (UTF-8: continuation bytes do not count, ß is shown as "ss")
@@ -683,6 +713,32 @@ static bool usb_emu_combo(bool next, bool restore) {
     return true;
 }
 
+// C= + Prev / Next (0.2.15): to the previous / next coupled Pico64 in reach (Bluetooth only)
+static bool link_switch(bool next, const kb_state_t *k) {
+    if (k->restore || !kb_held(k, C_CMDR) || kb_held(k, C_CTRL)) return false;
+    if (wire_connected()) { message("Wechsel", "nur mit Bluetooth"); board_beep_error(); return true; }
+    if (!ble_link_switch(next ? 1 : -1)) {
+        message("Wechsel", ble_link_count() ? "nur 1 Pico64 gekoppelt" : "kein Pico64 gekoppelt");
+        board_beep_error();
+        return true;
+    }
+    message(next ? "Naechster C64" : "Voriger C64", "suche ...");
+    board_tone(next ? 4000 : 2000, 60);
+    return true;
+}
+
+void ui_pswitch(int ev) {
+    if (ev == PS_READY) {
+        if (wire_connected() || ble_link_count() < 2) return;   // nothing to switch: C= stays plain C=
+        message("C64 wechseln", "+ naechster - voriger");
+        board_tone(3000, 60);
+        return;
+    }
+    kb_state_t only = {0};
+    kb_press_code(&only, C_CMDR);
+    link_switch(ev == PS_NEXT, &only);
+}
+
 static void prev_next_short(bool next) {
     if (cfg.btn_func == BTN_LED) {
         // LED strip off (or "Auto" on the battery): Prev / Next do nothing
@@ -717,6 +773,48 @@ static void menu_button(bool next, int dir) {
     redraw_at = get_absolute_time();
 }
 
+// typing a name on the keyboard (menu): newly pressed keys only; DEL deletes, SHIFT + CLR empties
+static bool type_name(const kb_state_t *k, const kb_state_t *before, char *name, size_t maxlen) {
+    static const uint8_t letters[26] = { C_A, C_B, C_C, C_D, C_E, C_F, C_G, C_H, C_I, C_J, C_K, C_L, C_M,
+                                         C_N, C_O, C_P, C_Q, C_R, C_S, C_T, C_U, C_V, C_W, C_X, C_Y, C_Z };
+    static const uint8_t digits[10] = { C_0, C_1, C_2, C_3, C_4, C_5, C_6, C_7, C_8, C_9 };
+    static const struct { uint8_t code; char c; } sym[] = {
+        {C_SPACE, ' '}, {C_MINUS, '-'}, {C_PERIOD, '.'}, {C_SLASH, '/'}, {C_PLUS, '+'}, {C_COLON, ':'},
+        {C_STAR, '*'}, {C_EQUAL, '='}, {C_AT, '@'}, {C_COMMA, ','},
+    };
+    bool shift = kb_held(k, C_LSHIFT) || kb_held(k, C_RSHIFT);
+    size_t len = strlen(name);
+    bool changed = false;
+    for (uint8_t code = 0; code < 64; code++) {
+        if (!kb_held(k, code) || kb_held(before, code)) continue;
+        char c = 0;
+        for (int i = 0; i < 26; i++) if (letters[i] == code) c = (char)((shift ? 'A' : 'a') + i);
+        for (int i = 0; i < 10; i++) if (digits[i] == code) c = (char)('0' + i);
+        for (unsigned i = 0; i < sizeof(sym) / sizeof(sym[0]); i++) if (sym[i].code == code) c = sym[i].c;
+        if (code == C_DEL && len > 0) { name[--len] = 0; changed = true; }
+        else if (code == C_HOME && shift) { len = 0; name[0] = 0; changed = true; }
+        else if (c && len < maxlen) { name[len++] = c; name[len] = 0; changed = true; }
+    }
+    return changed;
+}
+
+// profile of the C64 we are connected to (cable = its own); before a connection the one used last
+static void profile_tick(void) {
+    int want = wire_connected() ? PROFILE_CABLE : ble_link_place();
+    bool first = settings_profile_cur() < 0;
+    if (want < 0 && first) want = cfg.link == LINK_CABLE ? PROFILE_CABLE : ble_link_last_place();
+    if (want < 0 || want == settings_profile_cur() || menu) return;
+    if (save_pending) { save_pending = false; settings_save(); }     // the old profile keeps its changes
+    if (!settings_profile_select(want)) return;
+    redraw_at = get_absolute_time();
+    if (first) return;
+    char l[16], a[24];
+    prof_label(want, l, sizeof(l));
+    const char *n = settings_profile_name(want);
+    snprintf(a, sizeof(a), "Profil %s", n[0] ? n : l);
+    message(a, settings_kernal_list() ? "Kernal an" : "Kernal aus");
+}
+
 bool ui_tick(const kb_state_t *k) {
     static kb_state_t before;
     static bool prev_was, next_was, combo, long_fired;
@@ -726,6 +824,7 @@ bool ui_tick(const kb_state_t *k) {
     static int restore_level;
 
     board_tick();
+    profile_tick();
 
     // display: set up again after a wake-up, try again while it does not answer
     if (oled_retries < 10 && cfg.oled != OLED_NONE && time_reached(oled_retry_at) &&
@@ -775,8 +874,8 @@ bool ui_tick(const kb_state_t *k) {
     }
     if (!p && !n) {
         if (!combo && !long_fired) {                            // short press, let go
-            if (prev_was) { if (menu) menu_button(false, 1); else if (!kernal_browse(false) && !usb_emu_combo(false, k->restore) && !c64u_combo(false, k->restore)) prev_next_short(false); }
-            if (next_was) { if (menu) menu_button(true, 1);  else if (!kernal_browse(true) && !usb_emu_combo(true, k->restore) && !c64u_combo(true, k->restore))  prev_next_short(true); }
+            if (prev_was) { if (menu) menu_button(false, 1); else if (!link_switch(false, k) && !kernal_browse(false) && !usb_emu_combo(false, k->restore) && !c64u_combo(false, k->restore)) prev_next_short(false); }
+            if (next_was) { if (menu) menu_button(true, 1);  else if (!link_switch(true, k) && !kernal_browse(true) && !usb_emu_combo(true, k->restore) && !c64u_combo(true, k->restore))  prev_next_short(true); }
         }
         combo = false;
         long_fired = false;
@@ -820,36 +919,35 @@ bool ui_tick(const kb_state_t *k) {
         }
     }
 
-    // menu entry "Kernal-Namen": the keyboard types the name (keys do not go to the C64 then)
-    bool naming = menu && item == M_KNAMES;
+    // menu entries "Kernal-Namen" / "Profil-Name": the keyboard types the name (keys do not go to the C64 then)
+    bool naming = menu && (item == M_KNAMES ||
+                           (item == M_PROF && (prof_k == PROFILE_CABLE || ble_link_place_short(prof_k)[0])));
     if (naming) {
-        static const uint8_t letters[26] = { C_A, C_B, C_C, C_D, C_E, C_F, C_G, C_H, C_I, C_J, C_K, C_L, C_M,
-                                             C_N, C_O, C_P, C_Q, C_R, C_S, C_T, C_U, C_V, C_W, C_X, C_Y, C_Z };
-        static const uint8_t digits[10] = { C_0, C_1, C_2, C_3, C_4, C_5, C_6, C_7, C_8, C_9 };
-        static const struct { uint8_t code; char c; } sym[] = {
-            {C_SPACE, ' '}, {C_MINUS, '-'}, {C_PERIOD, '.'}, {C_SLASH, '/'}, {C_PLUS, '+'}, {C_COLON, ':'},
-            {C_STAR, '*'}, {C_EQUAL, '='}, {C_AT, '@'}, {C_COMMA, ','},
-        };
-        bool shift = kb_held(k, C_LSHIFT) || kb_held(k, C_RSHIFT);
         char name[KERNAL_NAME_LEN + 1];
-        snprintf(name, sizeof(name), "%s", settings_kernal_name(kname_list(), kname_k));
-        size_t len = strlen(name);
-        bool changed = false;
-        for (uint8_t code = 0; code < 64; code++) {
-            if (!kb_held(k, code) || kb_held(&before, code)) continue;     // newly pressed only
-            char c = 0;
-            for (int i = 0; i < 26; i++) if (letters[i] == code) c = (char)((shift ? 'A' : 'a') + i);
-            for (int i = 0; i < 10; i++) if (digits[i] == code) c = (char)('0' + i);
-            for (unsigned i = 0; i < sizeof(sym) / sizeof(sym[0]); i++) if (sym[i].code == code) c = sym[i].c;
-            if (code == C_DEL && len > 0) { name[--len] = 0; changed = true; }
-            else if (code == C_HOME && shift) { len = 0; name[0] = 0; changed = true; }    // CLR: empty
-            else if (c && len < KERNAL_NAME_LEN) { name[len++] = c; name[len] = 0; changed = true; }
-        }
-        if (changed) {
-            settings_set_kernal_name(kname_list(), kname_k, name);
-            knames_dirty = true;
+        bool prof = item == M_PROF;
+        snprintf(name, prof ? PROFILE_NAME_LEN + 1 : sizeof(name), "%s",
+                 prof ? settings_profile_name(prof_k) : settings_kernal_name(kname_list(), kname_k));
+        if (type_name(k, &before, name, prof ? PROFILE_NAME_LEN : KERNAL_NAME_LEN)) {
+            if (prof) { settings_set_profile_name(prof_k, name); pname_dirty = true; }
+            else      { settings_set_kernal_name(kname_list(), kname_k, name); knames_dirty = true; }
             menu_activity = get_absolute_time();
             redraw_at = get_absolute_time();
+        }
+    }
+
+    // menu entry "Profil loeschen": RETURN forgets the chosen Pico64 and its settings
+    bool pdel = menu && item == M_PDEL;
+    if (pdel && kb_held(k, C_RETURN) && !kb_held(&before, C_RETURN)) {
+        char l[16];
+        prof_label(prof_k, l, sizeof(l));
+        if (prof_k == PROFILE_CABLE || ble_link_place_short(prof_k)[0]) {
+            settings_profile_forget(prof_k);
+            if (prof_k != PROFILE_CABLE) ble_link_forget(prof_k);
+            menu_close();
+            message(l, "geloescht");
+            board_beep_ok();
+        } else {
+            board_beep_error();
         }
     }
 
@@ -896,7 +994,7 @@ bool ui_tick(const kb_state_t *k) {
     // the keys go to the C64 / computer - except while naming a kernal or on "F-Texte"
     // (stays held back until the keys are released after closing the menu with RETURN)
     static bool ft_hold;
-    if (ftexting) ft_hold = true;
-    else if (ft_hold && kb_empty(k)) ft_hold = false;
-    return naming || ftexting || ft_hold;
+    if (ft_hold && !ftexting && !pdel && kb_empty(k)) ft_hold = false;
+    if (ftexting || pdel) ft_hold = true;
+    return naming || ftexting || pdel || ft_hold;
 }
